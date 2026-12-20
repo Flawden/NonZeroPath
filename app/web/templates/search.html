@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="topbar"><div><h1>Поиск</h1><div class="muted">Уроки, мысли, эксперименты и результаты — в одном месте. Только локальные данные.</div></div></div>
+<div class="topbar"><div><div class="hero-kicker">Поиск по локальным данным</div>
+    <h1>Поиск</h1><div class="muted">Уроки, мысли, эксперименты и результаты — в одном месте. Только локальные данные.</div></div></div>
 {% if source %}<div class="notice">Выберите материал для связи с <strong>{{ source.title }}</strong>. <a href="/search/item/{{ source.kind }}/{{ source.id }}">Вернуться</a></div>{% endif %}
 <section class="card">
   <form method="post" action="/search">

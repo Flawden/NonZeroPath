@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="topbar"><div><h1>Вложения</h1><p class="muted">Локальная библиотека результатов и подтверждений.</p></div></div>
+<div class="topbar"><div><div class="hero-kicker">Локальная библиотека</div>
+    <h1>Вложения</h1><p class="muted">Локальная библиотека результатов и подтверждений.</p></div></div>
 <section class="card"><h2>Добавить файл</h2><p class="muted">PNG, JPEG, PDF, TXT, MD, CSV (текст UTF-8); не более 10 МиБ. Можно прикреплять непосредственно из карточки материала. Файлы выдаются только для скачивания.</p>
 <form method="post" action="/artifacts/upload" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Файл<input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf,.txt,.md,.csv" required></label><label>Описание<textarea name="description" maxlength="1000" rows="2"></textarea></label><div class="form-actions"><button class="btn primary" type="submit">Сохранить файл</button></div></form></section>
 <section class="card section-gap"><h2>Сохранённые файлы</h2>
