@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div>
+<div class="topbar hero">
+  <div class="hero-copy">
     <div class="hero-kicker">Шесть направлений развития</div>
     <h1>Академия</h1>
+    <div class="hero-rule"></div>
     <div class="muted">Направления, программы, модули и учебные шаги. Без гонки — только то, что реально двигает вперёд.</div>
   </div>
 </div>
@@ -21,8 +22,8 @@
   <span class="small muted">Материалы лежат в папке content; прогресс — отдельно в папке данных.</span>
 </div>
 
-<section class="card">
-  <h2>Направления развития</h2>
+<section class="card kicker-card">
+  <div class="section-head"><h2>Направления развития</h2><span class="muted">Выбери свой маршрут</span></div>
   <div class="grid cards directions">
     {% for d in directions if d.source == 'markdown' and d.content_active %}
       <div class="card stat direction-card">
@@ -38,7 +39,7 @@
   {% if learning_programs %}
     <div class="grid two">
       {% for p in learning_programs %}
-        <div class="card continuation">
+        <div class="card continuation program-card">
           <div class="row">
             <strong>{{ p.row.title }}</strong>
             <span class="pill status-{{ p.row.status }}">{{ p.row.status }}</span>
@@ -63,17 +64,17 @@
 </section>
 
 {% if inactive_lessons %}
-<details class="section-gap card"><summary>Снятые с программы уроки ({{ inactive_lessons|length }}) — история сохранена</summary>
+<details class="section-gap card soft-card"><summary>Снятые с программы уроки ({{ inactive_lessons|length }}) — история сохранена</summary>
 <ul class="list">{% for l in inactive_lessons %}<li><a href="/academy/lessons/{{ l.id }}">{{ l.title }}</a></li>{% endfor %}</ul>
 </details>
 {% endif %}
 {% if sync_status.report %}
-<details class="section-gap card"><summary>Последняя синхронизация: {{ sync_status.report.changes|length }} изменений</summary>
+<details class="section-gap card soft-card"><summary>Последняя синхронизация: {{ sync_status.report.changes|length }} изменений</summary>
 {% for w in sync_status.report.warnings %}<p class="small muted">{{ w }}</p>{% endfor %}
 <ul class="list">{% for change in sync_status.report.changes %}<li>{{ {'added':'Добавлено','updated':'Обновлено','removed':'Снято','reactivated':'Возвращено','rename':'Переименован ID'}.get(change.kind, change.kind) }} — {{ change.external_id or change.old ~ ' → ' ~ change.new }}</li>{% endfor %}</ul>
 </details>
 {% endif %}
-<details class="section-gap card">
+<details class="section-gap card kicker-card">
   <summary>Ручное управление структурой (для своих программ и шагов)</summary>
   <div class="section-gap">
 <div class="grid two">

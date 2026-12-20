@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div>
+<div class="topbar hero">
+  <div class="hero-copy">
     <div class="hero-kicker">Твоя академия развития</div>
     <h1>Главная</h1>
+    <div class="hero-rule"></div>
     <div class="muted">Спокойный обзор: куда идёшь, что в работе и какой следующий маленький шаг.</div>
   </div>
-  <div class="row">
+  <div class="row hero-actions">
     <form method="post" action="/system/backup" class="inline" data-confirm="Создать резервную копию данных сейчас?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button class="btn" type="submit">Сделать резервную копию</button>
     </form>
@@ -22,8 +23,11 @@
 </div>
 
 <div class="grid two">
-  <section class="card">
-    <h2>Несколько продолжений на выбор</h2>
+  <section class="card kicker-card">
+    <div class="section-head">
+      <h2>Несколько продолжений на выбор</h2>
+      <span class="muted">Без гонки</span>
+    </div>
     <div class="muted" style="margin-bottom:12px;">Никаких норм и дедлайнов. Выберите то, что сейчас действительно интересного.</div>
     {% if continuations %}
       <div class="grid cards continuation-grid">

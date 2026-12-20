@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
 {% set result_labels = {'unknown':'пока не проверено', 'pass':'получилось', 'partial':'частично', 'fail':'не получилось'} %}
-<div class="topbar">
-  <div>
+<div class="topbar hero">
+  <div class="hero-copy">
     <div class="small muted crumbs">
       <a href="/academy">Академия</a> /
       <a href="/academy/programs/{{ lesson.program_external_id }}">{{ lesson.program_title }}</a> /
       {{ lesson.module_title }}
     </div>
     <h1>{{ lesson.title }}</h1>
+    <div class="hero-rule"></div>
     <div class="muted">
       {{ lesson.lesson_type }}{% if lesson.level %} · {{ lesson.level }}{% endif %}
       · <span class="pill status-{{ progress.status or 'not_started' }}">{{ progress_label }}</span>
@@ -16,7 +17,7 @@
     </div>
     {% if lesson.summary %}<div class="small muted" style="margin-top:8px;">{{ lesson.summary }}</div>{% endif %}
   </div>
-  <div class="row">
+  <div class="row hero-actions">
     {% if next_steps %}
       {% set n = next_steps[0] %}
       {% if n.id %}<a class="btn primary" href="/academy/lessons/{{ n.id }}">Следующий шаг</a>{% endif %}
@@ -38,8 +39,8 @@
 {% endif %}
 <div class="lesson-layout">
   <div class="lesson-main">
-    <section class="card">
-      <h2>Материал урока</h2>
+    <section class="card soft-card">
+      <div class="section-head"><h2>Материал урока</h2><span class="muted">Читай в своём темпе</span></div>
       <div class="lesson-copy">{{ body_html|safe }}</div>
       {% for item in illustrations %}
         <figure class="asset">
@@ -138,7 +139,7 @@
   <aside class="lesson-side">
     <section class="card">
       <h3>Мой прогресс</h3>
-      <div class="stack">
+      <div class="stack progress-actions">
         <form method="post" action="/academy/lessons/{{ lesson.id }}/progress"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="start"><button class="btn small" type="submit">Открыть / продолжить</button></form>
         <form method="post" action="/academy/lessons/{{ lesson.id }}/progress"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="known"><button class="btn small" type="submit">Знаю, пройти дальше</button></form>
         <form method="post" action="/academy/lessons/{{ lesson.id }}/progress"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="unclear"><button class="btn small" type="submit">Неясно — вернуться позже</button></form>
