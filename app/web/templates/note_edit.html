@@ -1,6 +1,13 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="topbar"><div><div class="hero-kicker">Заметка</div>
-    <h1>Заметка</h1><p class="muted">{{ note.status }} · {{ note.updated_at }}</p></div><a class="btn" href="/search/item/note/{{ note.id }}">Теги и связи</a></div>
-<section class="card"><form method="post" action="/lab/notes/{{ note.id }}/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="expected_revision" value="{{ note.revision }}"><input type="hidden" name="back_url" value="/lab/notes/{{ note.id }}/edit"><label>Название<input name="title" maxlength="200" required value="{{ note.title }}"></label><label>Markdown<textarea name="body_markdown" maxlength="50000" rows="16">{{ note.body_markdown }}</textarea></label><div class="form-actions"><button class="btn primary" type="submit">Сохранить изменения</button><a class="btn" href="/lab">К лаборатории</a></div></form></section>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Заметка</div>
+    <h1>Заметка</h1>
+    <div class="hero-rule"></div>
+    <p class="muted">{{ note.status }} · {{ note.updated_at }}</p>
+  </div>
+  <div class="row hero-actions"><a class="btn" href="/search/item/note/{{ note.id }}">Теги и связи</a></div>
+</div>
+<section class="card kicker-card"><form method="post" action="/lab/notes/{{ note.id }}/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="expected_revision" value="{{ note.revision }}"><input type="hidden" name="back_url" value="/lab/notes/{{ note.id }}/edit"><label>Название<input name="title" maxlength="200" required value="{{ note.title }}"></label><label>Markdown<textarea name="body_markdown" maxlength="50000" rows="16">{{ note.body_markdown }}</textarea></label><div class="form-actions"><button class="btn primary" type="submit">Сохранить изменения</button><a class="btn" href="/lab">К лаборатории</a></div></form></section>
 {% endblock %}

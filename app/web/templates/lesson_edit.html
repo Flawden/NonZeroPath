@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div><div class="hero-kicker">Учебный материал</div>
-    <h1>Учебный шаг</h1><div class="muted">Уточните шаг, статус и зафиксируйте самопроверку.</div></div>
-  <a class="btn" href="/academy">← К академии</a>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Учебный материал</div>
+    <h1>Учебный шаг</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">Уточните шаг, статус и зафиксируйте самопроверку.</div>
+  </div>
+  <div class="row hero-actions"><a class="btn" href="/academy">← К академии</a></div>
 </div>
 <div class="grid two">
-  <section class="card">
+  <section class="card kicker-card">
     <h2>Редактирование шага</h2>
     <form method="post" action="/academy/lessons/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="id" value="{{lesson.id}}">
@@ -23,7 +27,7 @@
       <div class="form-actions"><button class="btn primary" type="submit">Сохранить</button></div>
     </form>
   </section>
-  <section class="card">
+  <section class="card kicker-card">
     <h2>Самопроверка</h2>
     <form method="post" action="/academy/lessons/{{lesson.id}}/self-check"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="form-grid">

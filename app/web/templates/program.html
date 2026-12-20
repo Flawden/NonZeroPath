@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div>
-    <div class="small muted"><a href="/academy">Академия</a> / Программа</div>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="small muted crumbs"><a href="/academy">Академия</a> / Программа</div>
     <div class="hero-kicker">Академия</div>
     <h1>{{ program.title }}</h1>
+    <div class="hero-rule"></div>
     <div class="muted">
       {% if direction %}{{ direction.title }} · {% endif %}
       {% if program.level %}{{ program.level }} · {% endif %}
@@ -12,14 +13,14 @@
     </div>
     {% if program.alias %}<div class="small muted" style="margin-top:6px;">Внутреннее название: {{ program.alias }}</div>{% endif %}
   </div>
-  <div class="row">
+  <div class="row hero-actions">
     {% if next_url %}<a class="btn primary" href="{{ next_url }}">Продолжить обучение</a>{% endif %}
     <a class="btn" href="/academy">К программам</a>
   </div>
 </div>
 
 <div class="grid two">
-  <section class="card">
+  <section class="card soft-card">
     <h2>О программе</h2>
     <div class="lesson-copy">{{ body_html|safe }}</div>
     <div class="notice" style="margin-top:14px;">
@@ -27,7 +28,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card kicker-card">
     <h2>Маршрут</h2>
     {% for m in modules %}
       <div class="module-block">

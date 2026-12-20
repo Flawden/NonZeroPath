@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div>
+<div class="topbar hero">
+  <div class="hero-copy">
     <div class="hero-kicker">Проверка данных</div>
     <h1>Проверка целостности</h1>
+    <div class="hero-rule"></div>
     <div class="muted">Read-only проверка SQLite, связей, файлов заметок/дневника и recovery-состояния. Данные не изменяются и не удаляются автоматически.</div>
   </div>
-  <a class="btn" href="/">На главную</a>
+  <div class="row hero-actions"><a class="btn" href="/">На главную</a></div>
 </div>
 
 {% set st = report.status %}
@@ -21,7 +22,7 @@
     <div class="notice err"><strong>Состояние: проверка невозможна / неполная.</strong> Нельзя считать хранилище исправным, потому что обязательная проверка не была выполнена полностью.</div>
   {% endif %}
 
-  <div class="grid" style="margin-top:12px;">
+  <div class="detail-grid" style="margin-top:12px;">
     <div class="card"><div class="muted">Статус</div><div><strong>{{ st }}</strong></div></div>
     <div class="card"><div class="muted">Проблем всего</div><div><strong>{{ report.stats.issue_count }}</strong></div></div>
     <div class="card"><div class="muted">Критические / предупреждения / info</div><div><strong>{{ report.stats.critical_count }}</strong> / <strong>{{ report.stats.warning_count }}</strong> / <strong>{{ report.stats.info_count }}</strong></div></div>

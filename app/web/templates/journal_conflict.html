@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div>
+<div class="topbar hero">
+  <div class="hero-copy">
     <div class="hero-kicker">Конфликт сохранения</div>
     <h1>Конфликт сохранения дневника</h1>
+    <div class="hero-rule"></div>
     <div class="muted">Запись дневника изменили в другом окне или сеансе, пока вы редактировали её. Ничего не перезаписано автоматически.</div>
   </div>
-  <a class="btn" href="/journal">← К дневнику</a>
+  <div class="row hero-actions"><a class="btn" href="/journal">← К дневнику</a></div>
 </div>
 
-<div class="card">
+<div class="card conflict-card">
   <p><strong>Что произошло:</strong> ваша версия была основана на устаревшей ревизии ({{ expected_revision }}), а текущая сохранённая ревизия — {{ entry.revision }}.</p>
   <p class="muted">Выберите действие осознанно. При повторном сохранении версия снова проверяется.</p>
 </div>

@@ -1,7 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar"><div><div class="hero-kicker">Личный дневник</div>
-    <h1>Запись дневника</h1><div class="muted">Редактирование записи. Предыдущая версия файла не теряется при ошибке сохранения.</div></div><a class="btn" href="/journal">← К дневнику</a></div>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Личный дневник</div>
+    <h1>Запись дневника</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">Редактирование записи. Предыдущая версия файла не теряется при ошибке сохранения.</div>
+  </div>
+  <div class="row hero-actions"><a class="btn" href="/journal">← К дневнику</a></div>
+</div>
 <div class="card">
   <form method="post" action="/journal/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="id" value="{{entry.id}}">

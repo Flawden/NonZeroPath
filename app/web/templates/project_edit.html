@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div><div class="hero-kicker">Лаборатория</div>
-    <h1>{{ project.title }}</h1><div class="muted">Карточка проекта: цель, гипотеза, заметки, самопроверка и достижения.</div></div>
-  <a class="btn" href="/lab">← К лаборатории</a>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Лаборатория</div>
+    <h1>{{ project.title }}</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">Карточка проекта: цель, гипотеза, заметки, самопроверка и достижения.</div>
+  </div>
+  <div class="row hero-actions"><a class="btn" href="/lab">← К лаборатории</a></div>
 </div>
 
 <div class="grid two">
-  <section class="card">
+  <section class="card kicker-card">
     <h2>Параметры проекта</h2>
     <form method="post" action="/lab/projects/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="id" value="{{project.id}}">
@@ -21,7 +25,7 @@
     </form>
   </section>
 
-  <section class="card">
+  <section class="card kicker-card">
     <h2>Наблюдение / заметка по проекту</h2>
     <form method="post" action="/lab/projects/{{project.id}}/note"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="form-grid">

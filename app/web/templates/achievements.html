@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar"><div><div class="hero-kicker">Подтверждённые результаты</div>
-    <h1>Достижения</h1><div class="muted">Реальные подтверждённые результаты — факты и действия, а не значки.</div></div></div>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Подтверждённые результаты</div>
+    <h1>Достижения</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">Реальные подтверждённые результаты — факты и действия, а не значки.</div>
+  </div>
+</div>
 <div class="grid two">
-  <section class="card">
+  <section class="card kicker-card">
     <h2>Зафиксировать достижение</h2>
     <form method="post" action="/achievements/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="form-grid">
@@ -17,7 +23,7 @@
       <div class="form-actions"><button class="btn primary" type="submit">Сохранить</button></div>
     </form>
   </section>
-  <section class="card">
+  <section class="card soft-card">
     <h2>Принцип</h2>
     <div class="muted">Хорошее достижение — конкретное и проверяемое: «собрал», «настроил», «понял и смог объяснить», «проверил на практике».</div>
   </section>

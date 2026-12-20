@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div><div class="hero-kicker">Личный дневник</div>
-    <h1>Дневник</h1><div class="muted">Свободные мысли, наблюдения и честные записи о ходе пути.</div></div>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Личный дневник</div>
+    <h1>Дневник</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">Свободные мысли, наблюдения и честные записи о ходе пути.</div>
+  </div>
 </div>
 <div class="grid two">
   <section class="card">
@@ -19,7 +23,7 @@
       <div class="form-actions"><button class="btn primary" type="submit">Сохранить запись</button></div>
     </form>
   </section>
-  <section class="card">
+  <section class="card soft-card">
     <h2>Зачем дневник</h2>
     <div class="muted">Это не отчёт для оценки. Достаточно короткой честной записи: что получилось, что не получилось, какой следующий шаг.</div>
   </section>

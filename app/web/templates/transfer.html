@@ -1,12 +1,18 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="topbar"><div><div class="hero-kicker">Открытые форматы</div>
-    <h1>Экспорт и импорт</h1><p class="muted">Твои знания остаются твоими. Открытые форматы, без облака.</p></div></div>
-<section class="card"><h2>Экспорт всей академии</h2>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Открытые форматы</div>
+    <h1>Экспорт и импорт</h1>
+    <div class="hero-rule"></div>
+    <p class="muted">Твои знания остаются твоими. Открытые форматы, без облака.</p>
+  </div>
+</div>
+<section class="card kicker-card"><h2>Экспорт всей академии</h2>
 <p>ZIP содержит записи, учебный прогресс, связи и настройки в JSON, Markdown-файлы заметок и дневника, оригиналы поддерживаемых вложений и манифест SHA-256. Перед выдачей архив проверяется на отдельной восстановленной базе. Копия остаётся в папке данных <code>exports</code>.</p>
 <p class="muted">Архив не шифруется. Не отправляйте его посторонним. Не включает исходники, учебные иллюстрации из каталога content, журналы приложения и предыдущие резервные копии/экспорты. Это переносимый снимок данных, не замена обычному backup.</p>
 <form method="post" action="/system/transfer/export"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn primary" type="submit">Создать и скачать ZIP</button></form></section>
-<section class="card section-gap"><h2>Добавить Markdown-заметку</h2><p>Создаётся новая личная заметка. Существующие записи не меняются. Повторный импорт создаст ещё одну заметку.</p>
+<section class="card section-gap kicker-card"><h2>Добавить Markdown-заметку</h2><p>Создаётся новая личная заметка. Существующие записи не меняются. Повторный импорт создаст ещё одну заметку.</p>
 <form method="post" action="/system/transfer/note" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Файл .md (UTF-8)<input name="file" type="file" accept=".md" required></label><label>Название (необязательно)<input name="title" maxlength="200" placeholder="По умолчанию — имя файла"></label><button class="btn primary" type="submit">Импортировать как заметку</button></form></section>
-<section class="card section-gap"><h2>Перенос всей академии</h2><p>Импорт полного ZIP выполняется отдельной локальной командой при закрытом приложении. Он создаёт новый каталог данных рядом с текущим. Существующие данные не заменяются и не объединяются автоматически.</p><p>Инструкции: <code>docs/stage4b-transfer.md</code>. Проверить архив можно командой <code>python -m scripts.portable_transfer verify ПУТЬ_К_ZIP</code>.</p><p class="muted">Версия формата 1, схема 6; до 10 МиБ на файл, до 512 МиБ распакованного архива. Проверка целостности не является проверкой подлинности или антивирусом.</p></section>
+<section class="card section-gap soft-card"><h2>Перенос всей академии</h2><p>Импорт полного ZIP выполняется отдельной локальной командой при закрытом приложении. Он создаёт новый каталог данных рядом с текущим. Существующие данные не заменяются и не объединяются автоматически.</p><p>Инструкции: <code>docs/stage4b-transfer.md</code>. Проверить архив можно командой <code>python -m scripts.portable_transfer verify ПУТЬ_К_ZIP</code>.</p><p class="muted">Версия формата 1, схема 6; до 10 МиБ на файл, до 512 МиБ распакованного архива. Проверка целостности не является проверкой подлинности или антивирусом.</p></section>
 {% endblock %}

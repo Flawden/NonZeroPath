@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div>
-    <div class="small muted"><a href="/academy">Академия</a> / Практика</div>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="small muted crumbs"><a href="/academy">Академия</a> / Практика</div>
     <div class="hero-kicker">Практика и наблюдения</div>
     <h1>Практика и эксперименты</h1>
+    <div class="hero-rule"></div>
     <div class="muted">Задания, которые можно делать по шагам. Оборудование не требуется: у каждого есть вариант на готовых данных.</div>
   </div>
 </div>
@@ -14,7 +15,7 @@
 <div class="grid two">
   {% for item in items %}
     {% set st = progress_map.get(item.id, {}).get('status', 'not_started') %}
-    <section class="card continuation">
+    <section class="card continuation kicker-card">
       <div class="row">
         <h2 style="margin:0;">{{ item.title }}</h2>
         <span class="pill status-{{ st }}">{{ progress_labels.get(st, st) }}</span>

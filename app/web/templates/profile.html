@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="topbar">
-  <div>
+<div class="topbar hero">
+  <div class="hero-copy">
     <div class="hero-kicker">Личный профиль</div>
     <h1>Профиль</h1>
+    <div class="hero-rule"></div>
     <div class="muted">Цели, интересы, навыки и предпочтения — чтобы система подстраивалась под ваш реальный ритм.</div>
   </div>
 </div>
@@ -70,7 +71,7 @@
     </form>
 
     {% if skills %}
-      <table class="section-gap">
+      <div class="table-wrap section-gap"><table>
         <thead><tr><th>Навык</th><th>Уровень</th><th>Обновить</th></tr></thead>
         <tbody>
         {% for sk in skills %}
@@ -88,7 +89,7 @@
           </tr>
         {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     {% else %}
       <div class="empty section-gap">Навыки пока не добавлены. Можно начать с 2–3 навыков, которые важны прямо сейчас.</div>
     {% endif %}

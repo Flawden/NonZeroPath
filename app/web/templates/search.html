@@ -1,9 +1,15 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="topbar"><div><div class="hero-kicker">Поиск по локальным данным</div>
-    <h1>Поиск</h1><div class="muted">Уроки, мысли, эксперименты и результаты — в одном месте. Только локальные данные.</div></div></div>
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Поиск по локальным данным</div>
+    <h1>Поиск</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">Уроки, мысли, эксперименты и результаты — в одном месте. Только локальные данные.</div>
+  </div>
+</div>
 {% if source %}<div class="notice">Выберите материал для связи с <strong>{{ source.title }}</strong>. <a href="/search/item/{{ source.kind }}/{{ source.id }}">Вернуться</a></div>{% endif %}
-<section class="card">
+<section class="card kicker-card">
   <form method="post" action="/search">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% if source %}<input type="hidden" name="source_kind" value="{{ source.kind }}"><input type="hidden" name="source_id" value="{{ source.id }}">{% endif %}
     <div class="form-grid">
@@ -18,7 +24,7 @@
 </section>
 {% if error %}<div class="notice err section-gap">{{ error }}</div>{% endif %}
 {% if result and result.searched %}
-<section class="card section-gap">
+<section class="card section-gap search-card">
   <div class="row"><h2>Найдено: {{ result.total }}</h2>{% if result.pages %}<span class="small muted">Страница {{ result.page }} / {{ result.pages }}</span>{% endif %}</div>
   {% if result["items"] %}<ul class="list">{% for item in result["items"] %}
     <li><div class="row"><a href="{{ item.url }}"><strong>{{ item.title }}</strong></a><span class="pill">{{ item.label }}{% if item.archived %} · архив{% endif %}</span></div><div class="small muted" style="overflow-wrap:anywhere">{{ item.snippet }}</div>{% if source and (source.kind != item.kind or source.id != item.id) %}<form method="post" action="/search/item/{{ source.kind }}/{{ source.id }}/link" class="section-gap"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="target_kind" value="{{ item.kind }}"><input type="hidden" name="target_id" value="{{ item.id }}"><button class="btn small" type="submit">Связать с исходным материалом</button></form>{% endif %}</li>
