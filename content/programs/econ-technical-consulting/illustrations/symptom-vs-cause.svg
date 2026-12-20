@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360" role="img" aria-label="Симптом и причина">
+  <text x="450" y="38" text-anchor="middle" font-size="18px" font-family="Arial, sans-serif" fill="#111">Симптом на поверхности — причина глубже</text>
+
+  <rect x="60" y="80" width="250" height="90" fill="#fff3f3" stroke="#b23" stroke-width="2" rx="10" ry="10" />
+  <text x="185" y="115" text-anchor="middle" font-size="18px" font-family="Arial, sans-serif" fill="#111">Симптом</text>
+  <text x="185" y="142" text-anchor="middle" font-size="14px" font-family="Arial, sans-serif" fill="#333">«Простой растёт»</text>
+  <text x="185" y="162" text-anchor="middle" font-size="14px" font-family="Arial, sans-serif" fill="#333">то, что видит заказчик</text>
+
+  <rect x="325" y="210" width="250" height="110" fill="#f6f8fa" stroke="#333" stroke-width="2" rx="10" ry="10" />
+  <text x="450" y="245" text-anchor="middle" font-size="18px" font-family="Arial, sans-serif" fill="#111">Проверка фактов</text>
+  <text x="450" y="270" text-anchor="middle" font-size="14px" font-family="Arial, sans-serif" fill="#333">данные, наблюдение,</text>
+  <text x="450" y="290" text-anchor="middle" font-size="14px" font-family="Arial, sans-serif" fill="#333">интервью, измерения</text>
+
+  <rect x="590" y="80" width="250" height="90" fill="#f2fff2" stroke="#2a7" stroke-width="2" rx="10" ry="10" />
+  <text x="715" y="115" text-anchor="middle" font-size="18px" font-family="Arial, sans-serif" fill="#111">Возможная причина</text>
+  <text x="715" y="142" text-anchor="middle" font-size="14px" font-family="Arial, sans-serif" fill="#333">нет запчасти на месте</text>
+  <text x="715" y="162" text-anchor="middle" font-size="14px" font-family="Arial, sans-serif" fill="#333">или поздний запрос на ремонт</text>
+
+  <path d="M310 125 C 360 125, 390 180, 420 210" stroke="#444" stroke-width="2.5" fill="none" />
+  <path d="M575 245 C 610 220, 640 180, 660 170" stroke="#444" stroke-width="2.5" fill="none" />
+  <text x="450" y="340" text-anchor="middle" font-size="14px" font-family="Arial, sans-serif" fill="#333">Консультант не останавливается на первом объяснении: он проверяет цепочку «симптом → факты → причина».</text>
+</svg>

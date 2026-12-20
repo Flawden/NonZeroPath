@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="topbar"><div><div class="muted">{{ item.label }} · №{{ item.id }}{% if item.archived %} · архив{% endif %}</div><h1 style="overflow-wrap:anywhere">{{ item.title }}</h1></div><a class="btn" href="/search">К поиску</a></div>
+<section class="card">
+  {% if item.source_url %}<div class="form-actions"><a class="btn primary" href="{{ item.source_url }}">Открыть в разделе</a></div>{% endif %}
+  {% for label,value in item.fields %}<div class="section-gap"><h3>{{ label }}</h3><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ value }}</div></div>{% endfor %}
+  <div class="small muted section-gap">Сохранённый текст — только для чтения. Теги и связи можно редактировать ниже.</div>
+</section>
+{% if item.kind == 'artifact' %}
+<section class="card section-gap"><h2>Файл</h2>
+{% if item.artifact.kind == 'managed_attachment' %}<p class="muted">{{ item.artifact.size_bytes }} байт · {{ 'архив' if item.archived else 'активно' }}. Перед скачиванием проверяется SHA-256.</p>
+<div class="row"><a class="btn primary" href="/artifacts/{{ item.id }}/download">Скачать файл</a>
+<form method="post" action="/artifacts/{{ item.id }}/status" data-confirm="Изменить статус? Файл и связи сохранятся."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn" name="action" value="{{ 'restore' if item.archived else 'archive' }}">{{ 'Вернуть из архива' if item.archived else 'В архив' }}</button></form></div>
+{% else %}<p class="muted">Старый формат вложения. Автоматическое скачивание не поддерживается.</p>{% endif %}</section>
+{% elif item.kind != 'tag' %}
+<section class="card section-gap"><h2>{{ 'Подтверждения достижения' if item.kind == 'achievement' else 'Прикрепить материал' }}</h2>
+<p class="muted">Фотография, PDF, текст или таблица CSV. До 10 МиБ. Файл копируется в локальное хранилище.</p>
+<form method="post" action="/artifacts/upload" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="target_kind" value="{{ item.kind }}"><input type="hidden" name="target_id" value="{{ item.id }}"><label>Файл<input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf,.txt,.md,.csv" required></label><label>Описание<textarea name="description" maxlength="1000" rows="2"></textarea></label><div class="form-actions"><button class="btn primary" type="submit">Прикрепить</button></div></form></section>
+{% endif %}
+<div class="grid two section-gap">
+  <section class="card">
+    <h2>Теги</h2>
+    {% if item.kind != 'tag' %}
+    {% for tag in item.tags %}<form method="post" action="/search/item/{{ item.kind }}/{{ item.id }}/tag" class="row section-gap"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="name" value="{{ tag }}"><span class="pill">{{ tag }}</span><button class="btn small ghost" name="action" value="remove" type="submit">Снять тег</button></form>{% endfor %}
+    <form method="post" action="/search/item/{{ item.kind }}/{{ item.id }}/tag" class="section-gap"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Новый или существующий тег<input name="name" maxlength="100" required></label><div class="form-actions"><button class="btn" type="submit">Добавить тег</button></div></form>
+    {% else %}<div class="muted">Теги назначаются материалам, а не другим тегам.</div>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Связанные материалы</h2>
+    {% if item.related %}<ul class="list">{% for link in item.related %}<li><a href="{{ link.url }}"><strong>{{ link.title }}</strong></a><div class="small muted">{{ link.label }} · {{ {"related":"связан","attachment":"вложение","evidence":"подтверждение"}.get(link.relation,link.relation) }}{% if link.note %} · {{ link.note }}{% endif %}</div>{% if link.relation == 'related' %}<form method="post" action="/search/item/{{ item.kind }}/{{ item.id }}/link/{{ link.id }}/remove" data-confirm="Удалить только связь? Материалы сохранятся."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small ghost" type="submit">Убрать связь</button></form>{% elif link.relation in ('attachment','evidence') %}<form method="post" action="/search/item/{{ item.kind }}/{{ item.id }}/attachment/{{ link.id }}/detach" data-confirm="Убрать привязку? Сам файл сохранится в разделе Вложения."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small ghost" type="submit">Отвязать файл</button></form>{% endif %}</li>{% endfor %}</ul>{% else %}<div class="muted">Связей пока нет.</div>{% endif %}
+    <div class="form-actions"><a class="btn primary" href="/search?source_kind={{ item.kind }}&amp;source_id={{ item.id }}">Найти материал для связи</a></div>
+    <details class="section-gap"><summary>Связать по номеру (с пояснением)</summary>
+      <div class="small muted">Номер и тип материала указаны в его карточке поиска. Связь двусторонняя.</div>
+      <form method="post" action="/search/item/{{ item.kind }}/{{ item.id }}/link" class="section-gap"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="form-grid"><label>Тип<select name="target_kind">{% for key,label in labels.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label><label>Номер<input name="target_id" type="number" min="1" required></label><label class="full">Зачем связаны<textarea name="note" rows="2" maxlength="1000"></textarea></label></div><div class="form-actions"><button class="btn" type="submit">Создать связь</button></div></form>
+    </details>
+  </section>
+</div>
+{% endblock %}

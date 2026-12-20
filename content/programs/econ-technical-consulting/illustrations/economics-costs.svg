@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320" viewBox="0 0 900 320" role="img" aria-label="Структура затрат и эффект">
+  <text x="450" y="34" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#111">От потерь к экономическому решению</text>
+  <rect x="40" y="80" width="190" height="150" fill="#fff5f5" stroke="#c55" stroke-width="2" rx="10" ry="10" />
+  <text x="135" y="110" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#111">Потери</text>
+  <text x="135" y="138" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">прямые затраты</text>
+  <text x="135" y="158" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">косвенные затраты</text>
+  <text x="135" y="178" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">простой/брак/срочность</text>
+  <text x="135" y="198" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">(условные данные)</text>
+  <rect x="280" y="80" width="190" height="150" fill="#f6f8fa" stroke="#444" stroke-width="2" rx="10" ry="10" />
+  <text x="375" y="110" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#111">Решение</text>
+  <text x="375" y="138" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">стоимость внедрения</text>
+  <text x="375" y="158" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">эксплуатация</text>
+  <text x="375" y="178" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">риски и ограничения</text>
+  <rect x="520" y="80" width="170" height="150" fill="#eefaf0" stroke="#2a7" stroke-width="2" rx="10" ry="10" />
+  <text x="605" y="110" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#111">Эффект</text>
+  <text x="605" y="138" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">снижение потерь</text>
+  <text x="605" y="158" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">- затраты на решение</text>
+  <text x="605" y="178" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">= чистый эффект</text>
+  <rect x="740" y="80" width="120" height="150" fill="#f6f8fa" stroke="#444" stroke-width="2" rx="10" ry="10" />
+  <text x="800" y="110" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#111">Проверка</text>
+  <text x="800" y="138" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">окупаемость</text>
+  <text x="800" y="158" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">чувстви-</text>
+  <text x="800" y="176" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">тельность</text>
+  <text x="800" y="196" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">неопределённость</text>
+  <line x1="230" y1="155" x2="280" y2="155" stroke="#555" stroke-width="2" />
+  <line x1="470" y1="155" x2="520" y2="155" stroke="#555" stroke-width="2" />
+  <line x1="690" y1="155" x2="740" y2="155" stroke="#555" stroke-width="2" />
+  <text x="450" y="285" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">Расчёт нужен для решения. Его ограничения и допущения должны быть видны.</text>
+</svg>

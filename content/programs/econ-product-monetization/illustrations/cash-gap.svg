@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="300" viewBox="0 0 940 300" role="img" aria-label="Различие выручки, поступлений и прибыли">
+  <text x="470" y="32" text-anchor="middle" font-size="19px" font-family="Arial,sans-serif" fill="#111827">Три разные величины</text>
+  <rect x="35" y="65" width="260" height="100" fill="#ecfdf5" stroke="#10b981" stroke-width="2" rx="8" />
+  <rect x="340" y="65" width="260" height="100" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" rx="8" />
+  <rect x="645" y="65" width="260" height="100" fill="#fff7ed" stroke="#f59e0b" stroke-width="2" rx="8" />
+  <g text-anchor="middle" font-size="15px" font-family="Arial,sans-serif" fill="#1f2937">
+    <text x="165" y="100">Начисленная</text><text x="165" y="125">выручка</text>
+    <text x="470" y="100">Денежные</text><text x="470" y="125">поступления</text>
+    <text x="775" y="100">Прибыль</text><text x="775" y="125">периода</text>
+  </g>
+  <g stroke="#64748b" stroke-width="2"><line x1="295" y1="115" x2="337" y2="115" /><line x1="600" y1="115" x2="642" y2="115" /></g>
+  <rect x="35" y="195" width="870" height="75" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" rx="8" />
+  <text x="470" y="220" text-anchor="middle" font-size="15px" font-family="Arial,sans-serif" fill="#1f2937">Комиссии, возвраты, задержки оплаты и предоплаты меняют денежный остаток.</text>
+  <text x="470" y="246" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">Постоянные и ступенчатые расходы уменьшают прибыль, но не всегда совпадают с платежами месяца.</text>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320" viewBox="0 0 900 320" role="img" aria-label="Тарифная лестница и ограничения бесплатного тарифа">
+  <text x="450" y="32" text-anchor="middle" font-size="19px" font-family="Arial,sans-serif" fill="#111827">Тарифная лестница</text>
+  <g>
+    <rect x="40" y="70" width="150" height="150" fill="#f1f5f9" stroke="#64748b" stroke-width="2" rx="8" />
+    <rect x="210" y="100" width="150" height="120" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" rx="8" />
+    <rect x="380" y="130" width="150" height="90" fill="#ecfdf5" stroke="#10b981" stroke-width="2" rx="8" />
+    <rect x="550" y="160" width="150" height="60" fill="#fefce8" stroke="#eab308" stroke-width="2" rx="8" />
+    <rect x="720" y="190" width="140" height="30" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2" rx="8" />
+  </g>
+  <g text-anchor="middle" font-size="15px" font-family="Arial,sans-serif" fill="#1f2937">
+    <text x="115" y="100">Бесплатно</text><text x="115" y="125" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">ограниченный доступ</text><text x="115" y="150" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">лимиты хранения</text><text x="115" y="175" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">и поддержки</text>
+    <text x="285" y="130">Пробный</text><text x="285" y="155" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">14 дней</text><text x="285" y="180" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">без автосписания</text>
+    <text x="455" y="160">Базовый</text><text x="455" y="185" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">регулярная цена</text>
+    <text x="625" y="190">Про</text><text x="625" y="210" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">больше лимитов</text>
+    <text x="790" y="210">Студия</text>
+  </g>
+  <rect x="40" y="250" width="820" height="45" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" rx="8" />
+  <text x="450" y="270" text-anchor="middle" font-size="15px" font-family="Arial,sans-serif" fill="#1f2937">Проверка цены: отдельный тест, заранее заданные пороги и прозрачные условия.</text>
+  <text x="450" y="288" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">Скидка или акция — не замена проверенной ценности и не способ скрыть реальную цену.</text>
+</svg>

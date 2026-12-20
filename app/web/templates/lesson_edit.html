@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div><h1>Учебный шаг</h1><div class="muted">Уточните шаг, статус и зафиксируйте самопроверку.</div></div>
+  <a class="btn" href="/academy">← К академии</a>
+</div>
+<div class="grid two">
+  <section class="card">
+    <h2>Редактирование шага</h2>
+    <form method="post" action="/academy/lessons/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="id" value="{{lesson.id}}">
+      <div class="form-grid">
+        <label class="full">Модуль
+          <select name="module_id">{% for m in modules %}<option value="{{m.id}}" {% if m.id==lesson.module_id %}selected{% endif %}>{{m.title}}</option>{% endfor %}</select>
+        </label>
+        <label class="full">Название<input name="title" value="{{lesson.title}}" required></label>
+        <label>Тип<select name="lesson_type">{% for t in lesson_types %}<option value="{{t}}" {% if t==lesson.lesson_type %}selected{% endif %}>{{t}}</option>{% endfor %}</select></label>
+        <label>Статус<select name="status">{% for st in statuses %}<option value="{{st}}" {% if st==lesson.status %}selected{% endif %}>{{st}}</option>{% endfor %}</select></label>
+        <label>Порядок<input type="number" name="position" value="{{lesson.position or 0}}"></label>
+        <label>Путь к материалу<input name="content_path" value="{{lesson.content_path or ''}}"></label>
+      </div>
+      <div class="form-actions"><button class="btn primary" type="submit">Сохранить</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Самопроверка</h2>
+    <form method="post" action="/academy/lessons/{{lesson.id}}/self-check"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label class="full">Вопрос / что проверяем<input name="question" required placeholder="Что я должен уметь сделать?"></label>
+        <label class="full">Ответ / наблюдение<textarea name="answer" rows="3"></textarea></label>
+        <label>Результат<select name="result">{% for r in results %}<option value="{{r}}">{{r}}</option>{% endfor %}</select></label>
+        <label>Навык (опц.)
+          <select name="skill_id"><option value="">—</option>{% for sk in skills %}<option value="{{sk.id}}">{{sk.name}}</option>{% endfor %}</select>
+        </label>
+        <label class="full">Заметка<textarea name="notes" rows="2"></textarea></label>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">Сохранить самопроверку</button></div>
+    </form>
+    <div class="section-gap">
+      {% if checks %}
+      <ul class="list">{% for c in checks %}<li><div><strong>{{c.result}}</strong> — {{c.question}}</div><div class="small muted">{{c.answer or ''}} {{c.notes or ''}}</div></li>{% endfor %}</ul>
+      {% else %}<div class="empty">Самопроверок пока нет.</div>{% endif %}
+    </div>
+  </section>
+</div>
+<div class="section-gap"><a class="btn" href="/search/item/lesson/{{ lesson.id }}">Вложения и связи</a></div>
+{% endblock %}

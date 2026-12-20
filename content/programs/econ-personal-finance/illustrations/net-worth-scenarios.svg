@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" role="img" aria-label="Личный капитал и сценарии">
+<rect width="900" height="300" fill="#fbfdff" />
+<text x="450" y="30" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#1f2937">Личный капитал и сценарии финансового плана</text>
+<rect x="50" y="70" width="250" height="80" rx="10" fill="#ecfdf5" stroke="#475569" />
+<text x="175" y="100" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Активы</text>
+<text x="175" y="125" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">деньги, накопления, ценность имущества</text>
+<text x="320" y="118" font-size="22" fill="#334155">−</text>
+<rect x="340" y="70" width="250" height="80" rx="10" fill="#fef2f2" stroke="#475569" />
+<text x="465" y="100" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Обязательства</text>
+<text x="465" y="125" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">кредиты, долги, платежи</text>
+<text x="610" y="118" font-size="22" fill="#334155">=</text>
+<rect x="630" y="70" width="220" height="80" rx="10" fill="#eff6ff" stroke="#475569" />
+<text x="740" y="100" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Личный капитал</text>
+<text x="740" y="125" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">чистая финансовая позиция</text>
+<rect x="50" y="190" width="250" height="70" rx="10" fill="#fff" stroke="#059669" />
+<text x="175" y="218" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Базовый сценарий</text>
+<text x="175" y="240" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">реалистичный план</text>
+<rect x="325" y="190" width="250" height="70" rx="10" fill="#fff" stroke="#dc2626" />
+<text x="450" y="218" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Неблагоприятный</text>
+<text x="450" y="240" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">доход ниже, расходы/риски выше</text>
+<rect x="600" y="190" width="250" height="70" rx="10" fill="#fff" stroke="#2563eb" />
+<text x="725" y="218" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Благоприятный</text>
+<text x="725" y="240" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">доход выше, риски закрыты</text>
+<text x="50" y="285" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Сравнивай сценарии по деньгам, риску, времени и качеству жизни. Цель — не только накопления, но и свобода выбора.</text>
+</svg>

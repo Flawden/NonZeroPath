@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar"><div><h1>Достижения</h1><div class="muted">Реальные подтверждённые результаты — факты и действия, а не значки.</div></div></div>
+<div class="grid two">
+  <section class="card">
+    <h2>Зафиксировать достижение</h2>
+    <form method="post" action="/achievements/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label class="full">Название<input name="title" required maxlength="200" placeholder="Что сделано"></label>
+        <label class="full">Факт / доказательство<textarea name="fact" rows="4" required placeholder="Что именно получилось, как это подтверждается"></textarea></label>
+        <label>Дата<input type="date" name="achieved_at" value="{{today}}"></label>
+        <label>Статус<select name="status"><option value="confirmed">confirmed</option><option value="draft">draft</option></select></label>
+        <label>Проект<select name="project_id"><option value="">—</option>{% for p in projects %}<option value="{{p.id}}">{{p.title}}</option>{% endfor %}</select></label>
+        <label>Шаг обучения<select name="lesson_id"><option value="">—</option>{% for l in lessons %}<option value="{{l.id}}">{{l.title}}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-actions"><button class="btn primary" type="submit">Сохранить</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Принцип</h2>
+    <div class="muted">Хорошее достижение — конкретное и проверяемое: «собрал», «настроил», «понял и смог объяснить», «проверил на практике».</div>
+  </section>
+</div>
+<div class="card section-gap">
+  <h2>Список достижений</h2>
+  {% if items %}
+    <ul class="list">
+      {% for a in items %}
+      <li id="achievement-{{ a.id }}">
+        <div class="row"><strong>{{a.title}}</strong><span class="pill status-{{a.status}}">{{a.status}}</span></div>
+        <div class="small muted">{{a.achieved_at or ''}} {% if a.project_id %}• проект #{{a.project_id}}{% endif %}</div>
+        <div>{{a.fact}}</div><div class="form-actions"><a class="btn small" href="/search/item/achievement/{{ a.id }}">Подтверждения и связи</a>{% if a.artifact_id %}<a class="btn small" href="/search/item/artifact/{{ a.artifact_id }}">Ранее прикреплённый файл</a>{% endif %}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty">Достижений пока нет.</div>
+  {% endif %}
+</div>
+{% endblock %}

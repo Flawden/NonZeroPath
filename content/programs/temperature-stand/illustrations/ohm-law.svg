@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 200" role="img" aria-label="Закон Ома: ток равен напряжению, делённому на сопротивление">
+  <rect width="560" height="200" rx="14" fill="#f7f7fb"/>
+  <text x="28" y="46" font-family="sans-serif" font-size="22" fill="#22243a">Закон Ома</text>
+  <text x="28" y="92" font-family="sans-serif" font-size="34" fill="#2f5fe0">I = U / R</text>
+  <text x="28" y="132" font-family="sans-serif" font-size="18" fill="#44465c">U — напряжение (В) · I — ток (А) · R — сопротивление (Ом)</text>
+  <text x="28" y="162" font-family="sans-serif" font-size="15" fill="#66687c">Увеличим R → уменьшится I. Увеличим U → увеличится I.</text>
+</svg>

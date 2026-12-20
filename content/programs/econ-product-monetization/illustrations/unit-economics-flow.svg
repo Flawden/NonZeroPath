@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-label="Поток юнит-экономики цифрового продукта">
+  <text x="480" y="32" text-anchor="middle" font-size="19px" font-family="Arial,sans-serif" fill="#111827">От выручки к результату</text>
+  <g>
+    <rect x="30" y="70" width="170" height="90" fill="#ecfdf5" stroke="#10b981" stroke-width="2" rx="8" />
+    <rect x="245" y="70" width="170" height="90" fill="#fef2f2" stroke="#ef4444" stroke-width="2" rx="8" />
+    <rect x="460" y="70" width="170" height="90" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" rx="8" />
+    <rect x="675" y="70" width="170" height="90" fill="#fff7ed" stroke="#f59e0b" stroke-width="2" rx="8" />
+  </g>
+  <g text-anchor="middle" font-size="15px" font-family="Arial,sans-serif" fill="#1f2937">
+    <text x="115" y="103">Выручка</text><text x="115" y="130" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">от платящих</text>
+    <text x="330" y="103">Переменные</text><text x="330" y="130" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">затраты на юнит</text>
+    <text x="545" y="103">Маржинальный</text><text x="545" y="130" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">доход</text>
+    <text x="760" y="103">Постоянные</text><text x="760" y="130" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">затраты периода</text>
+  </g>
+  <g stroke="#64748b" stroke-width="2">
+    <line x1="200" y1="115" x2="242" y2="115" /><line x1="415" y1="115" x2="457" y2="115" /><line x1="630" y1="115" x2="672" y2="115" />
+  </g>
+  <rect x="30" y="195" width="815" height="70" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" rx="8" />
+  <text x="437" y="220" text-anchor="middle" font-size="15px" font-family="Arial,sans-serif" fill="#1f2937">Бесплатные пользователи потребляют ресурсы, но не дают выручки — это тоже затраты.</text>
+  <text x="437" y="245" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#4b5563">Точка безубыточности и запас мощности считаются после постоянных и ступенчатых расходов.</text>
+</svg>

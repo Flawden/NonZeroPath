@@ -1,0 +1,11 @@
+[project]
+name = "nonzeropath"
+version = "0.1.0"
+description = "Ненулевой путь - local-first personal learning system (skeleton)"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

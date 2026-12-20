@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="420" viewBox="0 0 980 420" role="img" aria-label="Структура декомпозиции работ WBS">
+<text x="490" y="30" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#111">WBS (структура декомпозиции работ) — пример</text>
+<rect x="365" y="50" width="250" height="48" fill="#e8f1fb" stroke="#2b5b8a" stroke-width="2" rx="10" ry="10" />
+<text x="490" y="72" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#111">1.0 Проект внедрения системы</text>
+<text x="490" y="90" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">100% объёма проекта</text>
+<line x1="490" y1="98" x2="490" y2="125" stroke="#666" stroke-width="1.5" fill="none" />
+<line x1="130" y1="125" x2="850" y2="125" stroke="#666" stroke-width="1.5" fill="none" />
+<line x1="130" y1="125" x2="130" y2="150" stroke="#666" stroke-width="1.5" fill="none" />
+<line x1="370" y1="125" x2="370" y2="150" stroke="#666" stroke-width="1.5" fill="none" />
+<line x1="610" y1="125" x2="610" y2="150" stroke="#666" stroke-width="1.5" fill="none" />
+<line x1="850" y1="125" x2="850" y2="150" stroke="#666" stroke-width="1.5" fill="none" />
+<rect x="40" y="150" width="180" height="44" fill="#f6f8fa" stroke="#555" stroke-width="1.8" rx="8" ry="8" /><text x="130" y="170" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">1.1 Инициация</text><text x="130" y="188" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">цели, границы</text>
+<rect x="280" y="150" width="180" height="44" fill="#f6f8fa" stroke="#555" stroke-width="1.8" rx="8" ry="8" /><text x="370" y="170" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">1.2 Планирование</text><text x="370" y="188" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">план, бюджет, риски</text>
+<rect x="520" y="150" width="180" height="44" fill="#f6f8fa" stroke="#555" stroke-width="1.8" rx="8" ry="8" /><text x="610" y="170" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">1.3 Внедрение</text><text x="610" y="188" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">настройка, данные, обучение</text>
+<rect x="760" y="150" width="180" height="44" fill="#f6f8fa" stroke="#555" stroke-width="1.8" rx="8" ry="8" /><text x="850" y="170" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">1.4 Приёмка/закрытие</text><text x="850" y="188" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">тесты, передача</text>
+
+<line x1="130" y1="194" x2="130" y2="220" stroke="#666" stroke-width="1.5" fill="none" /><line x1="70" y1="220" x2="190" y2="220" stroke="#666" stroke-width="1.5" fill="none" />
+<line x1="70" y1="220" x2="70" y2="240" stroke="#666" stroke-width="1.5" fill="none" /><line x1="190" y1="220" x2="190" y2="240" stroke="#666" stroke-width="1.5" fill="none" />
+<rect x="20" y="240" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="70" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.1.1 Устав</text>
+<rect x="140" y="240" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="190" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.1.2 Стейкх.</text>
+
+<line x1="370" y1="194" x2="370" y2="220" stroke="#666" stroke-width="1.5" fill="none" /><line x1="310" y1="220" x2="430" y2="220" stroke="#666" stroke-width="1.5" fill="none" />
+<line x1="310" y1="220" x2="310" y2="240" stroke="#666" stroke-width="1.5" fill="none" /><line x1="370" y1="220" x2="370" y2="240" stroke="#666" stroke-width="1.5" fill="none" /><line x1="430" y1="220" x2="430" y2="240" stroke="#666" stroke-width="1.5" fill="none" />
+<rect x="260" y="240" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="310" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.2.1 WBS</text>
+<rect x="320" y="284" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="370" y="307" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.2.2 График</text>
+<line x1="370" y1="220" x2="370" y2="284" stroke="#666" stroke-width="1.5" fill="none" />
+<rect x="380" y="240" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="430" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.2.3 Бюджет</text>
+
+<line x1="610" y1="194" x2="610" y2="220" stroke="#666" stroke-width="1.5" fill="none" /><line x1="540" y1="220" x2="680" y2="220" stroke="#666" stroke-width="1.5" fill="none" />
+<line x1="540" y1="220" x2="540" y2="240" stroke="#666" stroke-width="1.5" fill="none" /><line x1="610" y1="220" x2="610" y2="240" stroke="#666" stroke-width="1.5" fill="none" /><line x1="680" y1="220" x2="680" y2="240" stroke="#666" stroke-width="1.5" fill="none" />
+<rect x="490" y="240" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="540" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.3.1 Настройка</text>
+<rect x="560" y="284" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="610" y="307" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.3.2 Данные</text>
+<line x1="610" y1="220" x2="610" y2="284" stroke="#666" stroke-width="1.5" fill="none" />
+<rect x="630" y="240" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="680" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.3.3 Обучение</text>
+
+<line x1="850" y1="194" x2="850" y2="220" stroke="#666" stroke-width="1.5" fill="none" /><line x1="790" y1="220" x2="910" y2="220" stroke="#666" stroke-width="1.5" fill="none" />
+<line x1="790" y1="220" x2="790" y2="240" stroke="#666" stroke-width="1.5" fill="none" /><line x1="910" y1="220" x2="910" y2="240" stroke="#666" stroke-width="1.5" fill="none" />
+<rect x="740" y="240" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="790" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.4.1 Тесты</text>
+<rect x="860" y="240" width="100" height="36" fill="#fff" stroke="#777" stroke-width="1.2" rx="6" ry="6" /><text x="910" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">1.4.2 Передача</text>
+<text x="490" y="370" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">Правило 100%: сумма пакетов нижнего уровня покрывает весь объём проекта, без лишних работ.</text>
+<text x="490" y="395" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">Пакет работы — то, что можно оценить, назначить ответственному и проконтролировать.</text>
+</svg>

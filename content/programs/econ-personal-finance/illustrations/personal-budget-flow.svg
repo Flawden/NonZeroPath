@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="280" viewBox="0 0 900 280" role="img" aria-label="Схема личного бюджета и денежного потока">
+<rect width="900" height="280" fill="#fbfdff" />
+<text x="450" y="30" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#1f2937">Личный бюджет: от дохода к решению</text>
+<rect x="30" y="80" width="140" height="70" fill="#ecfdf5" stroke="#475569" stroke-width="1.5" rx="10" ry="10" /><text x="100" y="108" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Доходы</text><text x="100" y="130" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">зарплата + подработки</text>
+<text x="185" y="122" font-size="18px" font-family="Arial,sans-serif" fill="#334155">−</text>
+<rect x="205" y="60" width="150" height="50" fill="#fef2f2" stroke="#475569" stroke-width="1.5" rx="10" ry="10" /><text x="280" y="90" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Обязательные</text>
+<rect x="205" y="120" width="150" height="50" fill="#fff7ed" stroke="#475569" stroke-width="1.5" rx="10" ry="10" /><text x="280" y="150" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Переменные</text>
+<rect x="370" y="90" width="150" height="50" fill="#fefce8" stroke="#475569" stroke-width="1.5" rx="10" ry="10" /><text x="445" y="120" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Нерегулярные/резерв</text>
+<text x="535" y="122" font-size="18px" font-family="Arial,sans-serif" fill="#334155">=</text>
+<rect x="555" y="80" width="140" height="70" fill="#eff6ff" stroke="#475569" stroke-width="1.5" rx="10" ry="10" /><text x="625" y="108" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Остаток/дефицит</text><text x="625" y="130" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">решение: что делать</text>
+<text x="710" y="122" font-size="18px" font-family="Arial,sans-serif" fill="#334155">→</text>
+<rect x="730" y="55" width="140" height="45" fill="#f5f3ff" stroke="#475569" stroke-width="1.5" rx="10" ry="10" /><text x="800" y="83" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">подушка/долги</text>
+<rect x="730" y="108" width="140" height="45" fill="#f5f3ff" stroke="#475569" stroke-width="1.5" rx="10" ry="10" /><text x="800" y="136" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">цели/обучение</text>
+<rect x="730" y="161" width="140" height="45" fill="#f5f3ff" stroke="#475569" stroke-width="1.5" rx="10" ry="10" /><text x="800" y="189" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">качество жизни</text>
+<text x="30" y="245" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Планируй базу по минимальному доходу. Нерегулярные траты превращай в месячный резерв. Проверяй не только итог, но и даты платежей (cash flow).</text>
+</svg>

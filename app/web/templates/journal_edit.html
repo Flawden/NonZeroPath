@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar"><div><h1>Запись дневника</h1><div class="muted">Редактирование записи. Предыдущая версия файла не теряется при ошибке сохранения.</div></div><a class="btn" href="/journal">← К дневнику</a></div>
+<div class="card">
+  <form method="post" action="/journal/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="id" value="{{entry.id}}">
+    <input type="hidden" name="expected_revision" value="{{ entry.revision or 0 }}">
+    <div class="form-grid">
+      <label>Дата<input type="date" name="entry_date" value="{{entry.entry_date}}"></label>
+      <label>Заголовок<input name="title" value="{{entry.title or ''}}"></label>
+      <label class="full">Текст<textarea name="body_markdown" rows="12">{{entry.body_markdown or ''}}</textarea></label>
+      <label>Настроение<input name="mood" value="{{entry.mood or ''}}"></label>
+      <label>Энергия<input name="energy" value="{{entry.energy or ''}}"></label>
+      <label class="full">Проект<select name="project_id"><option value="">—</option>{% for p in projects %}<option value="{{p.id}}" {% if entry.project_id==p.id %}selected{% endif %}>{{p.title}}</option>{% endfor %}</select></label>
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">Сохранить изменения</button></div>
+  </form>
+</div>
+<div class="section-gap"><a class="btn" href="/search/item/journal/{{ entry.id }}">Вложения и связи</a></div>
+{% endblock %}

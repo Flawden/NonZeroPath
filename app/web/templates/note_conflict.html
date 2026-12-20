@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Конфликт сохранения заметки</h1>
+    <div class="muted">Заметку изменили в другом окне или сеансе, пока вы редактировали её. Ничего не перезаписано автоматически.</div>
+  </div>
+  <a class="btn" href="{{ back_url }}">← Назад</a>
+</div>
+
+<div class="card">
+  <p><strong>Что произошло:</strong> ваша версия была основана на устаревшей ревизии ({{ expected_revision }}), а текущая сохранённая ревизия — {{ note.revision }}.</p>
+  <p class="muted">Выберите действие осознанно. При повторном сохранении версия снова проверяется.</p>
+</div>
+
+<div class="grid two section-gap">
+  <section class="card">
+    <h2>Текущая сохранённая версия</h2>
+    <div class="small muted">Обновлено: {{ note.updated_at }} · ревизия {{ note.revision }}</div>
+    <form>
+      <div class="form-grid">
+        <label class="full">Название<input value="{{ note.title }}" readonly></label>
+        <label class="full">Текст<textarea rows="14" readonly>{{ note.body_markdown or '' }}</textarea></label>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Ваш введённый текст</h2>
+    <div class="small muted">Этот текст сохранён на странице и не потерян.</div>
+    <form method="post" action="/lab/notes/{{ note.id }}/save" class="section-gap" style="margin-top:8px;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="expected_revision" value="{{ note.revision or 0 }}">
+      <input type="hidden" name="back_url" value="{{ back_url }}">
+      <div class="form-grid">
+        <label class="full">Название<input name="title" value="{{ submitted_title }}"></label>
+        <label class="full">Текст<textarea name="body_markdown" rows="14">{{ submitted_body }}</textarea></label>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="submit">Осознанно заменить текущую версию моим текстом</button>
+        <a class="btn" href="{{ back_url }}">Продолжить редактирование от текущей версии</a>
+      </div>
+    </form>
+
+    {% if note.project_id %}
+    <form method="post" action="/lab/projects/{{ note.project_id }}/note" class="section-gap" style="margin-top:12px;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="title" value="Конфликтная копия: {{ submitted_title }}">
+      <input type="hidden" name="body_markdown" value="{{ submitted_body }}">
+      <div class="form-actions">
+        <button class="btn" type="submit">Сохранить мой текст отдельной заметкой</button>
+      </div>
+    </form>
+    {% else %}
+    <div class="section-gap" style="margin-top:12px;">
+      <p class="small muted">Эта заметка не привязана к проекту, поэтому кнопку «сохранить отдельной заметкой» нельзя использовать безопасно автоматически. Скопируйте текст выше или осознанно замените текущую версию.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

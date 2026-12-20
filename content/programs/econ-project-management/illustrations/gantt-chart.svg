@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="360" viewBox="0 0 980 360" role="img" aria-label="Диаграмма Ганта">
+<text x="490" y="28" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#111">Диаграмма Ганта — учебный пример (недели)</text>
+
+<line x1="260" y1="55" x2="260" y2="300" stroke="#d7dbe0" stroke-width="1" />
+<line x1="340" y1="55" x2="340" y2="300" stroke="#d7dbe0" stroke-width="1" />
+<line x1="420" y1="55" x2="420" y2="300" stroke="#d7dbe0" stroke-width="1" />
+<line x1="500" y1="55" x2="500" y2="300" stroke="#d7dbe0" stroke-width="1" />
+<line x1="580" y1="55" x2="580" y2="300" stroke="#d7dbe0" stroke-width="1" />
+<line x1="660" y1="55" x2="660" y2="300" stroke="#d7dbe0" stroke-width="1" />
+<line x1="740" y1="55" x2="740" y2="300" stroke="#d7dbe0" stroke-width="1" />
+<line x1="820" y1="55" x2="820" y2="300" stroke="#d7dbe0" stroke-width="1" />
+<line x1="900" y1="55" x2="900" y2="300" stroke="#d7dbe0" stroke-width="1" />
+<text x="260" y="50" font-size="11px" font-family="Arial,sans-serif" fill="#444">Н1</text><text x="340" y="50" font-size="11px" font-family="Arial,sans-serif" fill="#444">Н2</text><text x="420" y="50" font-size="11px" font-family="Arial,sans-serif" fill="#444">Н3</text><text x="500" y="50" font-size="11px" font-family="Arial,sans-serif" fill="#444">Н4</text><text x="580" y="50" font-size="11px" font-family="Arial,sans-serif" fill="#444">Н5</text><text x="660" y="50" font-size="11px" font-family="Arial,sans-serif" fill="#444">Н6</text><text x="740" y="50" font-size="11px" font-family="Arial,sans-serif" fill="#444">Н7</text><text x="820" y="50" font-size="11px" font-family="Arial,sans-serif" fill="#444">Н8</text>
+
+<text x="40" y="90" font-size="12px" font-family="Arial,sans-serif" fill="#333">1. Анализ и требования</text>
+<rect x="260" y="74" width="120" height="22" fill="#7aa7d9" stroke="#2b5b8a" stroke-width="1" /><line x1="260" y1="98" x2="380" y2="98" stroke="#777" stroke-width="4" stroke-linecap="round" opacity="0.6" />
+<text x="40" y="130" font-size="12px" font-family="Arial,sans-serif" fill="#333">2. Настройка системы</text>
+<rect x="380" y="114" width="160" height="22" fill="#7aa7d9" stroke="#2b5b8a" stroke-width="1" /><line x1="380" y1="138" x2="540" y2="138" stroke="#777" stroke-width="4" stroke-linecap="round" opacity="0.6" />
+<text x="40" y="170" font-size="12px" font-family="Arial,sans-serif" fill="#333">3. Загрузка данных</text>
+<rect x="500" y="154" width="120" height="22" fill="#7aa7d9" stroke="#2b5b8a" stroke-width="1" />
+<text x="40" y="210" font-size="12px" font-family="Arial,sans-serif" fill="#333">4. Обучение</text>
+<rect x="620" y="194" width="80" height="22" fill="#a9d3a6" stroke="#3f7a3a" stroke-width="1" />
+<text x="40" y="250" font-size="12px" font-family="Arial,sans-serif" fill="#333">5. Пилот и приёмка</text>
+<rect x="700" y="234" width="120" height="22" fill="#a9d3a6" stroke="#3f7a3a" stroke-width="1" />
+<polygon points="820,225 828,245 812,245" fill="#c44" stroke="#8a2222" stroke-width="1" />
+<text x="835" y="248" font-size="11px" font-family="Arial,sans-serif" fill="#444">веха: приёмка</text>
+
+<rect x="260" y="315" width="26" height="12" fill="#7aa7d9" stroke="#2b5b8a" stroke-width="1" /><text x="292" y="326" font-size="11px" font-family="Arial,sans-serif" fill="#444">работа</text>
+<rect x="350" y="315" width="26" height="12" fill="#a9d3a6" stroke="#3f7a3a" stroke-width="1" /><text x="382" y="326" font-size="11px" font-family="Arial,sans-serif" fill="#444">работа (этап 2)</text>
+<line x1="470" y1="321" x2="510" y2="321" stroke="#777" stroke-width="4" stroke-linecap="round" opacity="0.6" /><text x="516" y="326" font-size="11px" font-family="Arial,sans-serif" fill="#444">базовый план</text>
+<polygon points="620,315 626,327 614,327" fill="#c44" stroke="#8a2222" stroke-width="1" /><text x="632" y="326" font-size="11px" font-family="Arial,sans-serif" fill="#444">веха (контрольная точка)</text>
+<text x="490" y="350" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#444">Гант показывает календарь и длительность; зависимости и критический путь обычно считают в сетевом графике.</text>
+</svg>

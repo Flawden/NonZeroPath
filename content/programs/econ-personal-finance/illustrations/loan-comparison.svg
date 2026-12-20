@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320" viewBox="0 0 900 320" role="img" aria-label="Сравнение аннуитетного и дифференцированного платежа">
+<rect width="900" height="320" fill="#fbfdff" />
+<text x="450" y="30" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#1f2937">Кредит: сравнивай полную стоимость, а не только платёж</text>
+<rect x="60" y="70" width="340" height="190" rx="10" fill="#fff" stroke="#475569" />
+<text x="230" y="98" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Аннуитет</text>
+<text x="90" y="125" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Платёж примерно одинаковый каждый месяц.</text>
+<text x="90" y="145" font-size="11px" font-family="Arial,sans-serif" fill="#374151">В начале большая доля — проценты.</text>
+<text x="90" y="165" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Плюс: проще планировать бюджет.</text>
+<text x="90" y="185" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Минус: переплата обычно выше, чем у</text>
+<text x="90" y="205" font-size="11px" font-family="Arial,sans-serif" fill="#374151">дифференцированного при тех же условиях.</text>
+<text x="90" y="235" fill="#b45309" font-size="11px" font-family="Arial,sans-serif">Смотри: полную сумму выплат и ПСК.</text>
+<rect x="500" y="70" width="340" height="190" rx="10" fill="#fff" stroke="#475569" />
+<text x="670" y="98" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Дифференцированный</text>
+<text x="530" y="125" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Тело долга гасится равными долями.</text>
+<text x="530" y="145" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Платёж уменьшается со временем.</text>
+<text x="530" y="165" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Плюс: переплата обычно ниже.</text>
+<text x="530" y="185" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Минус: первые платежи выше — нагрузка</text>
+<text x="530" y="205" font-size="11px" font-family="Arial,sans-serif" fill="#374151">на бюджет в начале.</text>
+<text x="530" y="235" fill="#b45309" font-size="11px" font-family="Arial,sans-serif">Проверяй: выдержит ли бюджет первые месяцы.</text>
+<text x="60" y="292" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Досрочное погашение выгоднее, когда уменьшает остаток долга и будущие проценты. Условия (комиссии/даты/правила) проверяй в договоре.</text>
+</svg>

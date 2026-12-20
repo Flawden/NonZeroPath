@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="topbar"><div><h1>Поиск</h1><div class="muted">Уроки, мысли, эксперименты и результаты — в одном месте. Только локальные данные.</div></div></div>
+{% if source %}<div class="notice">Выберите материал для связи с <strong>{{ source.title }}</strong>. <a href="/search/item/{{ source.kind }}/{{ source.id }}">Вернуться</a></div>{% endif %}
+<section class="card">
+  <form method="post" action="/search">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% if source %}<input type="hidden" name="source_kind" value="{{ source.kind }}"><input type="hidden" name="source_id" value="{{ source.id }}">{% endif %}
+    <div class="form-grid">
+      <label class="full">Что ищем?<input name="q" type="search" value="{{ q }}" maxlength="200" placeholder="Например: мультиметр, ошибка измерения"></label>
+      <label>Тип материала<select name="kind"><option value="all" {% if kind=='all' %}selected{% endif %}>Все разделы</option>{% for key,label in labels.items() %}<option value="{{ key }}" {% if kind==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Точный тег (необязательно)<input name="tag" value="{{ tag }}" maxlength="100" placeholder="Например: электроника"></label>
+      <label class="full">Архив<select name="include_archived"><option value="1" {% if include_archived %}selected{% endif %}>Включать архивные материалы</option><option value="0" {% if not include_archived %}selected{% endif %}>Только действующие</option></select></label>
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">Найти</button><a class="btn ghost" href="/search{% if source %}?source_kind={{ source.kind }}&amp;source_id={{ source.id }}{% endif %}">Очистить</a></div>
+    <div class="small muted section-gap">Ищутся все введённые слова, без учёта регистра и различия «е/ё». Поиск не открывает файлы вложений и не обращается в интернет.</div>
+  </form>
+</section>
+{% if error %}<div class="notice err section-gap">{{ error }}</div>{% endif %}
+{% if result and result.searched %}
+<section class="card section-gap">
+  <div class="row"><h2>Найдено: {{ result.total }}</h2>{% if result.pages %}<span class="small muted">Страница {{ result.page }} / {{ result.pages }}</span>{% endif %}</div>
+  {% if result["items"] %}<ul class="list">{% for item in result["items"] %}
+    <li><div class="row"><a href="{{ item.url }}"><strong>{{ item.title }}</strong></a><span class="pill">{{ item.label }}{% if item.archived %} · архив{% endif %}</span></div><div class="small muted" style="overflow-wrap:anywhere">{{ item.snippet }}</div>{% if source and (source.kind != item.kind or source.id != item.id) %}<form method="post" action="/search/item/{{ source.kind }}/{{ source.id }}/link" class="section-gap"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="target_kind" value="{{ item.kind }}"><input type="hidden" name="target_id" value="{{ item.id }}"><button class="btn small" type="submit">Связать с исходным материалом</button></form>{% endif %}</li>
+  {% endfor %}</ul>{% else %}<div class="empty">На этой странице ничего не найдено. Попробуйте другое слово или измените фильтр.</div>{% endif %}
+  {% if result.pages > 1 %}<div class="form-actions">{% for number,text in [(result.page-1,'Назад'),(result.page+1,'Дальше')] %}{% if 1 <= number <= result.pages %}<form method="post" action="/search"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% if source %}<input type="hidden" name="source_kind" value="{{ source.kind }}"><input type="hidden" name="source_id" value="{{ source.id }}">{% endif %}<input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="tag" value="{{ tag }}"><input type="hidden" name="include_archived" value="{{ '1' if include_archived else '0' }}"><input type="hidden" name="page" value="{{ number }}"><button class="btn" type="submit">{{ text }}</button></form>{% endif %}{% endfor %}</div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

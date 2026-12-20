@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Академия</h1>
+    <div class="muted">Направления, программы, модули и учебные шаги. Без гонки — только то, что реально двигает вперёд.</div>
+  </div>
+</div>
+
+
+{% if sync_status and sync_status.status != 'ok' %}
+<div class="notice err">Учебные материалы не загружены: {{ sync_status.message }}</div>
+{% elif request.query_params.get('sync') %}
+<div class="notice ok">Учебные материалы обновлены из локальных Markdown-файлов. Прогресс и личные записи сохранены.</div>
+{% endif %}
+
+<div class="row" style="margin-bottom:18px;">
+  <form method="post" action="/academy/sync" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn primary" type="submit">Обновить учебные материалы</button></form>
+  <a class="btn" href="/academy/experiments">Практика и эксперименты</a>
+  <span class="small muted">Материалы лежат в папке content; прогресс — отдельно в папке данных.</span>
+</div>
+
+<section class="card">
+  <h2>Направления развития</h2>
+  <div class="grid cards">
+    {% for d in directions if d.source == 'markdown' and d.content_active %}
+      <div class="card stat">
+        <div class="stat-label">{{ d.title }}</div>
+        <div class="small muted" style="margin-top:6px;">{{ d.summary or d.description or '' }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card section-gap">
+  <h2>Учебные программы</h2>
+  {% if learning_programs %}
+    <div class="grid two">
+      {% for p in learning_programs %}
+        <div class="card continuation">
+          <div class="row">
+            <strong>{{ p.row.title }}</strong>
+            <span class="pill status-{{ p.row.status }}">{{ p.row.status }}</span>
+          </div>
+          {% if p.row.alias %}<div class="small muted" style="margin-top:4px;">{{ p.row.alias }}</div>{% endif %}
+          <div class="small muted" style="margin-top:8px;">{{ p.row.summary or p.row.goal or '' }}</div>
+          <div class="progress-line" style="margin-top:12px;">
+            <div class="progress-track"><div class="progress-fill" style="width:{% if p.total %}{{ (p.done * 100 // p.total) }}{% else %}0{% endif %}%;"></div></div>
+            <span class="small muted">{{ p.done }} из {{ p.total }} шагов</span>
+          </div>
+          {% if p.review_count %}<div class="small muted">Обновлено изученных материалов: {{ p.review_count }}. Прогресс сохранён.</div>{% endif %}
+          <div class="row" style="margin-top:12px;">
+            <a class="btn primary" href="/academy/programs/{{ p.row.external_id }}">Открыть программу</a>
+            {% if p.next_url %}<a class="btn" href="{{ p.next_url }}">{{ p.next_title }}</a>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">Программы из локальных материалов пока не загружены. Нажмите «Обновить учебные материалы».</div>
+  {% endif %}
+</section>
+
+{% if inactive_lessons %}
+<details class="section-gap card"><summary>Снятые с программы уроки ({{ inactive_lessons|length }}) — история сохранена</summary>
+<ul class="list">{% for l in inactive_lessons %}<li><a href="/academy/lessons/{{ l.id }}">{{ l.title }}</a></li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% if sync_status.report %}
+<details class="section-gap card"><summary>Последняя синхронизация: {{ sync_status.report.changes|length }} изменений</summary>
+{% for w in sync_status.report.warnings %}<p class="small muted">{{ w }}</p>{% endfor %}
+<ul class="list">{% for change in sync_status.report.changes %}<li>{{ {'added':'Добавлено','updated':'Обновлено','removed':'Снято','reactivated':'Возвращено','rename':'Переименован ID'}.get(change.kind, change.kind) }} — {{ change.external_id or change.old ~ ' → ' ~ change.new }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+<details class="section-gap card">
+  <summary>Ручное управление структурой (для своих программ и шагов)</summary>
+  <div class="section-gap">
+<div class="grid two">
+  <section class="card">
+    <h2>Добавить направление</h2>
+    <form method="post" action="/academy/directions/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label class="full">Название<input name="title" required maxlength="200" placeholder="Например: Электроника"></label>
+        <label class="full">Описание<textarea name="description" rows="3" placeholder="Зачем это направление"></textarea></label>
+        <label>Статус
+          <select name="status">{% for st in statuses %}<option value="{{st}}">{{st}}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <div class="form-actions"><button class="btn primary" type="submit">Сохранить направление</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Добавить программу</h2>
+    <form method="post" action="/academy/programs/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label class="full">Название<input name="title" required maxlength="200" placeholder="Например: Температурный стенд — безопасная сборка"></label>
+        <label>Направление
+          <select name="direction_id"><option value="">— не выбрано —</option>{% for d in directions %}{% if d.status != 'archived' %}<option value="{{d.id}}">{{d.title}}</option>{% endif %}{% endfor %}</select>
+        </label>
+        <label>Уровень<input name="level" maxlength="100" placeholder="L0 / начальный"></label>
+        <label class="full">Цель<textarea name="goal" rows="3" placeholder="Какой практический результат нужен"></textarea></label>
+        <label>Статус<select name="status">{% for st in statuses %}<option value="{{st}}" {% if st=='planned' %}selected{% endif %}>{{st}}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-actions"><button class="btn primary" type="submit">Сохранить программу</button></div>
+    </form>
+  </section>
+</div>
+
+<div class="grid two section-gap">
+  <section class="card">
+    <h2>Добавить модуль</h2>
+    <form method="post" action="/academy/modules/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label class="full">Программа
+          <select name="program_id" required><option value="">— выбрать —</option>{% for p in programs %}{% if p.status != 'archived' %}<option value="{{p.id}}">{{p.title}}</option>{% endif %}{% endfor %}</select>
+        </label>
+        <label class="full">Название модуля<input name="title" required maxlength="200" placeholder="Например: Основы безопасности"></label>
+        <label>Порядок<input name="position" type="number" value="0"></label>
+        <label>Статус<select name="status">{% for st in statuses %}<option value="{{st}}">{{st}}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">Добавить модуль</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Добавить учебный шаг</h2>
+    <form method="post" action="/academy/lessons/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label class="full">Модуль
+          <select name="module_id" required><option value="">— выбрать —</option>{% for m in modules %}{% if m.status != 'archived' %}<option value="{{m.id}}">{{m.title}} ({{ prog_map.get(m.program_id, 'программа') }})</option>{% endif %}{% endfor %}</select>
+        </label>
+        <label class="full">Название шага<input name="title" required maxlength="200" placeholder="Например: Проверить питание мультиметром"></label>
+        <label>Тип<select name="lesson_type">{% for t in lesson_types %}<option value="{{t}}">{{t}}</option>{% endfor %}</select></label>
+        <label>Статус<select name="status">{% for st in statuses %}<option value="{{st}}">{{st}}</option>{% endfor %}</select></label>
+        <label>Порядок<input name="position" type="number" value="0"></label>
+        <label>Путь к материалу (опц.)<input name="content_path" maxlength="500" placeholder="content/..."></label>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">Добавить шаг</button></div>
+    </form>
+  </section>
+</div>
+
+<div class="section-gap card">
+  <h2>Структура обучения</h2>
+  {% if directions or programs %}
+    {% for d in directions %}
+      <details {% if loop.index <= 2 %}open{% endif %} class="section-gap">
+        <summary><strong>{{ d.title }}</strong> <span class="pill status-{{d.status}}">{{ d.status }}</span></summary>
+        <div class="small muted" style="margin:8px 0 12px 0;">{{ d.description or '' }}</div>
+        <div class="row" style="margin-bottom:10px;">
+          {% if d.source != 'markdown' %}<form method="post" action="/academy/directions/save" class="row"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="id" value="{{d.id}}">
+            <input name="title" value="{{d.title}}" style="max-width:260px">
+            <input name="description" value="{{d.description or ''}}" style="max-width:340px" placeholder="описание">
+            <select name="status" style="max-width:150px">{% for st in statuses %}<option value="{{st}}" {% if st==d.status %}selected{% endif %}>{{st}}</option>{% endfor %}</select>
+            <button class="btn small" type="submit">Сохранить</button>
+          </form>{% endif %}
+          {% if d.source != 'markdown' %}<form method="post" action="/academy/directions/{{d.id}}/archive" data-confirm="Архивировать направление? Данные останутся в базе."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small ghost" type="submit">Архивировать</button></form>{% endif %}
+        </div>
+
+        {% for p in prog_by_dir.get(d.id, []) %}
+          <div class="card" style="margin:10px 0; box-shadow:none;">
+            <div class="row">
+              <div><strong>{{ p.title }}</strong> <span class="pill status-{{p.status}}">{{p.status}}</span> {% if p.level %}<span class="pill">{{p.level}}</span>{% endif %}</div>
+              {% if p.source != 'markdown' %}<form method="post" action="/academy/programs/{{p.id}}/archive" data-confirm="Архивировать программу?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small ghost" type="submit">Архивировать</button></form>{% endif %}
+            </div>
+            <div class="small muted" style="margin:6px 0 10px 0;">{{ p.goal or '' }}</div>
+            <details>
+              <summary>Редактировать программу / модули / шаги</summary>
+              {% if p.source != 'markdown' %}<form method="post" action="/academy/programs/save" class="section-gap"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="form-grid">
+                  <input type="hidden" name="id" value="{{p.id}}">
+                  <label class="full">Название<input name="title" value="{{p.title}}"></label>
+                  <label>Направление
+                    <select name="direction_id"><option value="">—</option>{% for dd in directions %}<option value="{{dd.id}}" {% if p.direction_id==dd.id %}selected{% endif %}>{{dd.title}}</option>{% endfor %}</select>
+                  </label>
+                  <label>Уровень<input name="level" value="{{p.level or ''}}"></label>
+                  <label class="full">Цель<textarea name="goal" rows="2">{{p.goal or ''}}</textarea></label>
+                  <label>Статус<select name="status">{% for st in statuses %}<option value="{{st}}" {% if st==p.status %}selected{% endif %}>{{st}}</option>{% endfor %}</select></label>
+                </div>
+                <div class="form-actions"><button class="btn small" type="submit">Сохранить программу</button></div>
+              </form>{% endif %}
+
+              {% for m in mod_by_prog.get(p.id, []) %}
+                <div style="padding:10px 0;border-top:1px solid var(--line);">
+                  <div class="row">
+                    <div><strong>Модуль:</strong> {{m.title}} <span class="pill status-{{m.status}}">{{m.status}}</span></div>
+                    {% if m.source != 'markdown' %}<form method="post" action="/academy/modules/{{m.id}}/archive" data-confirm="Архивировать модуль?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small ghost" type="submit">Архивировать</button></form>{% endif %}
+                  </div>
+                  {% if m.source != 'markdown' %}<form method="post" action="/academy/modules/save" class="row section-gap" style="margin-top:8px;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="id" value="{{m.id}}">
+                    <input type="hidden" name="program_id" value="{{p.id}}">
+                    <input name="title" value="{{m.title}}" style="max-width:320px">
+                    <input name="position" type="number" value="{{m.position or 0}}" style="max-width:100px">
+                    <select name="status" style="max-width:150px">{% for st in statuses %}<option value="{{st}}" {% if st==m.status %}selected{% endif %}>{{st}}</option>{% endfor %}</select>
+                    <button class="btn small" type="submit">Сохранить</button>
+                  </form>{% endif %}
+                  <ul class="list" style="margin-top:8px;">
+                    {% for l in les_by_mod.get(m.id, []) %}
+                      <li class="row">
+                        <div>
+                          <a href="/academy/lessons/{{l.id}}{% if l.source != 'markdown' %}/edit{% endif %}">{{ l.title }}</a>
+                          <div class="small muted">{{ l.lesson_type }}</div>
+                        </div>
+                        <div class="row">
+                          <span class="pill status-{{l.status}}">{{l.status}}</span>
+                          {% if l.source != 'markdown' %}<form method="post" action="/academy/lessons/{{l.id}}/archive" data-confirm="Архивировать учебный шаг?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small ghost" type="submit">Архивировать</button></form>{% endif %}
+                        </div>
+                      </li>
+                    {% else %}
+                      <li class="small muted">В модуле пока нет шагов.</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% else %}
+                <div class="small muted">В программе пока нет модулей.</div>
+              {% endfor %}
+            </details>
+          </div>
+        {% else %}
+          <div class="empty">В этом направлении пока нет программ.</div>
+        {% endfor %}
+      </details>
+    {% endfor %}
+
+    {% set orphan_programs = prog_by_dir.get(None, []) %}
+    {% if orphan_programs %}
+      <details class="section-gap" open>
+        <summary><strong>Программы без направления</strong></summary>
+        {% for p in orphan_programs %}
+          <div class="card" style="margin:10px 0; box-shadow:none;"><strong>{{p.title}}</strong> <span class="pill status-{{p.status}}">{{p.status}}</span></div>
+        {% endfor %}
+      </details>
+    {% endif %}
+  {% else %}
+    <div class="empty">Пока пусто. Добавьте одно направление и одну маленькую программу — этого достаточно для старта.</div>
+  {% endif %}
+</div>
+  </div>
+</details>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div><h1>Дневник</h1><div class="muted">Свободные мысли, наблюдения и честные записи о ходе пути.</div></div>
+</div>
+<div class="grid two">
+  <section class="card">
+    <h2>Новая запись</h2>
+    <form method="post" action="/journal/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label>Дата<input type="date" name="entry_date" value="{{today}}"></label>
+        <label>Заголовок<input name="title" maxlength="200" placeholder="Коротко о записи"></label>
+        <label class="full">Текст<textarea name="body_markdown" rows="8" placeholder="Что сделал, что понял, что было трудно, что дальше"></textarea></label>
+        <label>Настроение<input name="mood" maxlength="80" placeholder="например: спокойно"></label>
+        <label>Энергия<input name="energy" maxlength="80" placeholder="например: средне"></label>
+        <label class="full">Проект (опц.)<select name="project_id"><option value="">—</option>{% for p in projects %}<option value="{{p.id}}">{{p.title}}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-actions"><button class="btn primary" type="submit">Сохранить запись</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Зачем дневник</h2>
+    <div class="muted">Это не отчёт для оценки. Достаточно короткой честной записи: что получилось, что не получилось, какой следующий шаг.</div>
+  </section>
+</div>
+<div class="card section-gap">
+  <h2>Записи</h2>
+  {% if entries %}
+    <ul class="list">
+      {% for e in entries %}
+        <li>
+          <div class="row"><a href="/journal/{{e.id}}/edit"><strong>{{e.title or 'Запись без заголовка'}}</strong></a><span class="small muted">{{e.entry_date}}</span></div>
+          <div class="small muted">{{ (e.body_markdown or '')[:220] }}{% if (e.body_markdown or '')|length > 220 %}…{% endif %}</div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty">Пока нет записей.</div>
+  {% endif %}
+</div>
+{% endblock %}

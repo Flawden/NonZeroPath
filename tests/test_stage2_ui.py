@@ -1,0 +1,74 @@
+from __future__ import annotations
+from pathlib import Path
+from fastapi.testclient import TestClient
+
+
+def make_client(tmp_path: Path, monkeypatch):
+    data_dir = tmp_path / "data"
+    monkeypatch.setenv("NZP_DATA_DIR", str(data_dir))
+    monkeypatch.setenv("NZP_HOST", "127.0.0.1")
+    monkeypatch.setenv("NZP_PORT", "8000")
+    monkeypatch.setenv("NZP_LOG_LEVEL", "WARNING")
+    from app.config import get_settings
+    get_settings.cache_clear()
+    from app.main import create_app
+    app = create_app()
+    return app, get_settings
+
+
+def test_ui_pages_render_and_crud_flow(tmp_path: Path, monkeypatch):
+    app, get_settings = make_client(tmp_path, monkeypatch)
+    with TestClient(app) as c:
+        c.get('/')
+        token = c.cookies.get('nzp_csrf', '')
+        c.headers.update({'Origin': 'http://testserver', 'X-NZP-CSRF': token})
+        # home
+        r = c.get('/'); assert r.status_code == 200; assert 'Ненулевой путь' in r.text
+        # profile save
+        r = c.post('/profile/save', data={'display_name':'Тест','goals':'Цель','interests':'электроника','constraints_text':'мало времени','preferred_rhythm':'15 минут'}, follow_redirects=False)
+        assert r.status_code == 303
+        r = c.get('/profile'); assert 'Тест' in r.text
+        # add skill
+        r = c.post('/profile/skills/add', data={'name':'Пайка','description':'базовая','level':'2'}, follow_redirects=False); assert r.status_code == 303
+        r = c.get('/profile'); assert 'Пайка' in r.text
+
+        # academy: direction/program/module/lesson. Resolve manual IDs instead
+        # of accidentally editing the first Markdown-managed curriculum row.
+        from app.storage.db import db_session
+        def manual_id(table, title):
+            with db_session(get_settings().db_path) as db:
+                row = db.execute(f"SELECT id FROM {table} WHERE title=? AND source='manual'", (title,)).fetchone()
+                assert row is not None
+                return str(row[0])
+        r = c.post('/academy/directions/save', data={'title':'Домашняя лаборатория','description':'Практика','status':'active'}, follow_redirects=False); assert r.status_code==303
+        r = c.post('/academy/programs/save', data={'direction_id':manual_id('directions','Домашняя лаборатория'),'title':'Температурный стенд','goal':'Собрать безопасно','level':'L0','status':'planned'}, follow_redirects=False); assert r.status_code==303
+        r = c.post('/academy/modules/save', data={'program_id':manual_id('programs','Температурный стенд'),'title':'Основы безопасности','position':'1','status':'planned'}, follow_redirects=False); assert r.status_code==303
+        r = c.post('/academy/lessons/save', data={'module_id':manual_id('modules','Основы безопасности'),'title':'Проверка питания','lesson_type':'practice','status':'planned','position':'1','content_path':''}, follow_redirects=False); assert r.status_code==303
+        r = c.get('/academy'); assert 'Температурный стенд' in r.text; assert 'Проверка питания' in r.text
+
+        # lab project
+        r = c.post('/lab/projects/save', data={'title':'Стенд v0','goal':'Собрать макет','hypothesis':'Получится безопасно','status':'active'}, follow_redirects=False); assert r.status_code==303
+        r = c.get('/lab'); assert 'Стенд v0' in r.text
+        r = c.post('/lab/projects/1/note', data={'title':'Наблюдение','body_markdown':'Проверил разъёмы.'}, follow_redirects=False); assert r.status_code==303
+        r = c.get('/lab/projects/1/edit'); assert 'Наблюдение' in r.text
+
+        # journal
+        r = c.post('/journal/save', data={'entry_date':'2026-12-15','title':'Первый шаг','body_markdown':'Сделал маленький шаг.','mood':'спокойно','energy':'средне','project_id':'1'}, follow_redirects=False); assert r.status_code==303
+        r = c.get('/journal'); assert 'Первый шаг' in r.text
+        r = c.get('/journal/1/edit'); assert 'маленький шаг' in r.text
+
+        # achievement
+        r = c.post('/achievements/save', data={'title':'Собрал макет','fact':'Собрал макет стенда и проверил питание','status':'confirmed','achieved_at':'2026-12-15','project_id':'1','lesson_id':manual_id('lessons','Проверка питания')}, follow_redirects=False); assert r.status_code==303
+        r = c.get('/achievements'); assert 'Собрал макет' in r.text
+
+        # archive
+        lid = manual_id('lessons','Проверка питания')
+        r = c.post(f'/academy/lessons/{lid}/archive', follow_redirects=False); assert r.status_code==303
+        with db_session(get_settings().db_path) as db:
+            assert db.execute('SELECT status FROM lessons WHERE id=?',(lid,)).fetchone()[0]=='archived'
+        r = c.get('/academy'); assert 'archived' in r.text.lower() or 'архив' in r.text.lower()
+
+        # integrity page
+        r = c.get('/system/integrity'); assert r.status_code == 200; assert 'Проверка целостности' in r.text
+
+    get_settings.cache_clear()

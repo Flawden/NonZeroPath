@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div><h1>Лаборатория</h1><div class="muted">Проекты и эксперименты: цель, проба, наблюдение, результат.</div></div>
+</div>
+<div class="grid two">
+  <section class="card">
+    <h2>Новый проект / эксперимент</h2>
+    <form method="post" action="/lab/projects/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label class="full">Название<input name="title" required maxlength="200" placeholder="Например: Температурный стенд v0"></label>
+        <label class="full">Цель<textarea name="goal" rows="3" placeholder="Что хочу получить на практике"></textarea></label>
+        <label class="full">Гипотеза / идея проверки<textarea name="hypothesis" rows="3" placeholder="Что предполагаю и как проверю"></textarea></label>
+        <label>Статус<select name="status">{% for st in statuses %}<option value="{{st}}" {% if st=='planned' %}selected{% endif %}>{{st}}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-actions"><button class="btn primary" type="submit">Создать проект</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Как работать с лабораторией</h2>
+    <div class="stack muted">
+      <div>1. Сформулируй маленькую цель.</div>
+      <div>2. Сделай один безопасный шаг.</div>
+      <div>3. Запиши наблюдение (даже если не получилось).</div>
+      <div>4. Зафиксируй результат и следующий шаг.</div>
+    </div>
+    <div class="notice section-gap">Ошибки и незавершённые попытки — это тоже полезные данные, а не провал.</div>
+  </section>
+</div>
+
+<div class="card section-gap">
+  <h2>Проекты</h2>
+  {% if projects %}
+    <table>
+      <thead><tr><th>Название</th><th>Статус</th><th>Цель</th><th>Действия</th></tr></thead>
+      <tbody>
+      {% for p in projects %}
+        <tr>
+          <td><a href="/lab/projects/{{p.id}}/edit"><strong>{{p.title}}</strong></a></td>
+          <td><span class="pill status-{{p.status}}">{{p.status}}</span></td>
+          <td class="small muted">{{ (p.goal or '')[:140] }}</td>
+          <td class="row">
+            <a class="btn small" href="/lab/projects/{{p.id}}/edit">Открыть</a>
+            <form method="post" action="/lab/projects/{{p.id}}/archive" class="inline" data-confirm="Архивировать проект?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small ghost" type="submit">Архивировать</button></form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty">Проектов пока нет. Создайте один маленький эксперимент.</div>
+  {% endif %}
+</div>
+<section class="card section-gap"><h2>Заметки</h2><p class="muted">Последние 100 записей. Все записи доступны в поиске.</p><a class="btn" href="/system/transfer">Импортировать Markdown</a>
+{% if notes %}<ul class="list">{% for note in notes %}<li><a href="/lab/notes/{{ note.id }}/edit"><strong>{{ note.title }}</strong></a> <span class="pill">{{ note.status }}</span><div class="small muted">{{ note.updated_at }}</div></li>{% endfor %}</ul>{% else %}<p class="muted">Заметок пока нет.</p>{% endif %}</section>
+{% endblock %}

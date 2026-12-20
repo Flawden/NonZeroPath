@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Главная</h1>
+    <div class="muted">Спокойный обзор: куда идёшь, что в работе и какой следующий маленький шаг.</div>
+  </div>
+  <div class="row">
+    <form method="post" action="/system/backup" class="inline" data-confirm="Создать резервную копию данных сейчас?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn" type="submit">Сделать резервную копию</button>
+    </form>
+    <a class="btn primary" href="/journal">Новая запись в дневник</a>
+  </div>
+</div>
+
+<div class="grid cards">
+  <div class="card stat"><div class="stat-label">Активные проекты</div><div class="stat-value">{{ stats.projects_active }}</div></div>
+  <div class="card stat"><div class="stat-label">Направления</div><div class="stat-value">{{ stats.directions }}</div></div>
+  <div class="card stat"><div class="stat-label">Записей в дневнике</div><div class="stat-value">{{ stats.journal }}</div></div>
+  <div class="card stat"><div class="stat-label">Достижения</div><div class="stat-value">{{ stats.achievements }}</div></div>
+</div>
+
+<div class="grid two">
+  <section class="card">
+    <h2>Несколько продолжений на выбор</h2>
+    <div class="muted" style="margin-bottom:12px;">Никаких норм и дедлайнов. Выберите то, что сейчас действительно интересного.</div>
+    {% if continuations %}
+      <div class="grid cards continuation-grid">
+        {% for s in continuations %}
+          <a class="card continuation" href="{{ s.url }}">
+            <div class="small muted">{{ s.kind }}</div>
+            <div class="continuation-title">{{ s.title }}</div>
+            <div class="small muted">{{ s.description }}</div>
+            <div class="pill" style="margin-top:10px;">{{ s.label }}</div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">Начните с Академии — там собраны направления и первая программа.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Текущие проекты</h2>
+    {% if active_projects %}
+      <ul class="list">
+        {% for p in active_projects %}
+          <li class="row">
+            <div>
+              <div><a href="/lab/projects/{{ p.id }}/edit">{{ p.title }}</a></div>
+              <div class="small muted">{{ p.goal or "Цель пока не записана" }}</div>
+            </div>
+            <span class="pill status-{{ p.status }}">{{ p.status }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty">Активных проектов нет. Самый полезный старт — один маленький эксперимент, который можно завершить.</div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid two section-gap">
+  <section class="card">
+    <h2>Недавние записи</h2>
+    {% if recent_journal %}
+      <ul class="list">
+        {% for e in recent_journal %}
+          <li>
+            <div class="row">
+              <a href="/journal/{{ e.id }}/edit">{{ e.title or "Запись без заголовка" }}</a>
+              <span class="small muted">{{ e.entry_date }}</span>
+            </div>
+            <div class="small muted">{{ (e.body_markdown or "")[:140] }}{% if (e.body_markdown or "")|length > 140 %}…{% endif %}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty">Дневник пока пуст. Короткая запись после практики — уже полезный результат.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Недавние достижения</h2>
+    {% if recent_achievements %}
+      <ul class="list">
+        {% for a in recent_achievements %}
+          <li>
+            <div><strong>{{ a.title }}</strong></div>
+            <div class="small muted">{{ (a.fact or "")[:160] }}{% if (a.fact or "")|length > 160 %}…{% endif %}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty">Пока нет зафиксированных достижений. Достижение — это подтверждённый факт, даже небольшой.</div>
+    {% endif %}
+  </section>
+</div>
+
+{% if open_difficulties %}
+<div class="section-gap card">
+  <h2>Что сейчас мешает (можно сделать маленьким)</h2>
+  <ul class="list">
+    {% for d in open_difficulties %}
+      <li><span class="pill">трудность</span> {{ d.description }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

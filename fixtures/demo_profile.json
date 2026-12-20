@@ -1,0 +1,12 @@
+{
+  "note": "Anonymized fixture example only. No real personal data.",
+  "profile": {
+    "display_name": "Test User",
+    "goals": ["Learn by small practical steps"],
+    "interests": ["electronics", "robotics"]
+  },
+  "sample_program": {
+    "title": "Temperature stand: first safe assembly",
+    "direction": "Home lab / electronics basics"
+  }
+}

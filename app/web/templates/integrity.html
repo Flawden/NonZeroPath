@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Проверка целостности</h1>
+    <div class="muted">Read-only проверка SQLite, связей, файлов заметок/дневника и recovery-состояния. Данные не изменяются и не удаляются автоматически.</div>
+  </div>
+  <a class="btn" href="/">На главную</a>
+</div>
+
+{% set st = report.status %}
+<div class="card">
+  {% if st == 'ok' %}
+    <div class="notice ok"><strong>Состояние: исправно.</strong> Критических проблем и предупреждений не обнаружено. Обязательные проверки выполнены.</div>
+  {% elif st == 'warning' %}
+    <div class="notice warn"><strong>Состояние: предупреждение.</strong> Обнаружены некритические проблемы, требующие внимания.</div>
+  {% elif st == 'critical' %}
+    <div class="notice err"><strong>Состояние: критическая ошибка.</strong> Обнаружены проблемы, которые могут влиять на сохранность или согласованность данных.</div>
+  {% else %}
+    <div class="notice err"><strong>Состояние: проверка невозможна / неполная.</strong> Нельзя считать хранилище исправным, потому что обязательная проверка не была выполнена полностью.</div>
+  {% endif %}
+
+  <div class="grid" style="margin-top:12px;">
+    <div class="card"><div class="muted">Статус</div><div><strong>{{ st }}</strong></div></div>
+    <div class="card"><div class="muted">Проблем всего</div><div><strong>{{ report.stats.issue_count }}</strong></div></div>
+    <div class="card"><div class="muted">Критические / предупреждения / info</div><div><strong>{{ report.stats.critical_count }}</strong> / <strong>{{ report.stats.warning_count }}</strong> / <strong>{{ report.stats.info_count }}</strong></div></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:12px;">
+  <h3>Что проверено</h3>
+  <ul class="list">
+    <li>SQLite integrity_check: <strong>{{ report.stats.sqlite_integrity_check }}</strong></li>
+    <li>Нарушения foreign key: <strong>{{ report.stats.foreign_key_violations }}</strong></li>
+    <li>Записей заметок: <strong>{{ report.stats.notes_rows if report.stats.notes_rows is defined else 0 }}</strong></li>
+    <li>Записей дневника: <strong>{{ report.stats.journal_entries_rows if report.stats.journal_entries_rows is defined else 0 }}</strong></li>
+    <li>Файлы-сироты (без записи в БД): <strong>{{ report.stats.orphan_files if report.stats.orphan_files is defined else 0 }}</strong></li>
+    <li>Проверка контрольных сумм Markdown↔БД: <strong>{{ report.stats.content_hash_check }}</strong> (ограничение схемы: хэши содержимого не хранятся)</li>
+    <li>Незавершённые recovery-операции: <strong>{{ report.stats.recovery_pending_ops if report.stats.recovery_pending_ops is defined else 0 }}</strong></li>
+    <li>Блокировка recovery: <strong>{{ 'да' if report.stats.recovery_blocked else 'нет' }}</strong></li>
+    <li>Файлы в карантине recovery: <strong>{{ report.stats.recovery_quarantine_items if report.stats.recovery_quarantine_items is defined else 0 }}</strong></li>
+    <li>Временные/остаточные артефакты: <strong>{{ report.stats.temp_artifacts if report.stats.temp_artifacts is defined else 0 }}</strong></li>
+    <li>Время проверки: <strong>{{ report.stats.checked_at }}</strong></li>
+  </ul>
+</div>
+
+<div class="card" style="margin-top:12px;">
+  <h3>Проблемы и рекомендации</h3>
+  {% if report.issues %}
+    <ul class="list">
+      {% for i in report.issues %}
+        <li>
+          <div><strong>[{{ i.severity }}] {{ i.category }}</strong>{% if i.entity %} — {{ i.entity }}{% endif %}{% if i.identifier is not none %} ({{ i.identifier }}){% endif %}</div>
+          <div>{{ i.message }}</div>
+          {% if i.action %}<div class="muted">Действие: {{ i.action }}</div>{% endif %}
+          {% if i.recoverable %}<div class="muted">Есть данные, которые могут быть полезны для ручного восстановления (quarantine/recovery payload/файл). Автоматическое удаление не выполнялось.</div>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="notice ok">Проблем не обнаружено.</div>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:12px;">
+  <h3>Ограничения</h3>
+  <ul class="list">
+    <li>Проверка выполняется в read-only режиме и не исправляет данные автоматически.</li>
+    <li>Контрольные суммы Markdown относительно БД не проверяются, потому что текущая схема не хранит хэши содержимого заметок/дневника.</li>
+    <li>При обнаружении незавершённых/заблокированных recovery-операций резервное копирование и опасные мутации должны быть заблокированы до ручного разбора.</li>
+  </ul>
+</div>
+{% endblock %}

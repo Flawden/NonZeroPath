@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Конфликт сохранения дневника</h1>
+    <div class="muted">Запись дневника изменили в другом окне или сеансе, пока вы редактировали её. Ничего не перезаписано автоматически.</div>
+  </div>
+  <a class="btn" href="/journal">← К дневнику</a>
+</div>
+
+<div class="card">
+  <p><strong>Что произошло:</strong> ваша версия была основана на устаревшей ревизии ({{ expected_revision }}), а текущая сохранённая ревизия — {{ entry.revision }}.</p>
+  <p class="muted">Выберите действие осознанно. При повторном сохранении версия снова проверяется.</p>
+</div>
+
+<div class="grid two section-gap">
+  <section class="card">
+    <h2>Текущая сохранённая версия</h2>
+    <div class="small muted">Обновлено: {{ entry.updated_at }} · ревизия {{ entry.revision }}</div>
+    <div class="form-grid">
+      <label>Дата<input value="{{ entry.entry_date }}" readonly></label>
+      <label>Заголовок<input value="{{ entry.title or '' }}" readonly></label>
+      <label class="full">Текст<textarea rows="14" readonly>{{ entry.body_markdown or '' }}</textarea></label>
+      <label>Настроение<input value="{{ entry.mood or '' }}" readonly></label>
+      <label>Энергия<input value="{{ entry.energy or '' }}" readonly></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Ваш введённый текст</h2>
+    <div class="small muted">Этот текст сохранён на странице и не потерян.</div>
+    <form method="post" action="/journal/save" class="section-gap" style="margin-top:8px;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="id" value="{{ entry.id }}">
+      <input type="hidden" name="expected_revision" value="{{ entry.revision or 0 }}">
+      <div class="form-grid">
+        <label>Дата<input type="date" name="entry_date" value="{{ submitted.entry_date }}"></label>
+        <label>Заголовок<input name="title" value="{{ submitted.title or '' }}"></label>
+        <label class="full">Текст<textarea name="body_markdown" rows="14">{{ submitted.body_markdown or '' }}</textarea></label>
+        <label>Настроение<input name="mood" value="{{ submitted.mood or '' }}"></label>
+        <label>Энергия<input name="energy" value="{{ submitted.energy or '' }}"></label>
+        <label class="full">Проект<select name="project_id"><option value="">-</option>{% for p in projects %}<option value="{{p.id}}" {% if submitted.project_id==p.id %}selected{% endif %}>{{p.title}}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" type="submit">Осознанно заменить текущую версию моим текстом</button>
+        <a class="btn" href="/journal/{{ entry.id }}/edit">Продолжить редактирование от текущей версии</a>
+      </div>
+    </form>
+
+    <form method="post" action="/journal/save" class="section-gap" style="margin-top:12px;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="entry_date" value="{{ submitted.entry_date }}">
+      <input type="hidden" name="title" value="Конфликтная копия: {{ submitted.title or '' }}">
+      <input type="hidden" name="body_markdown" value="{{ submitted.body_markdown or '' }}">
+      <input type="hidden" name="mood" value="{{ submitted.mood or '' }}">
+      <input type="hidden" name="energy" value="{{ submitted.energy or '' }}">
+      <input type="hidden" name="project_id" value="{{ submitted.project_id or '' }}">
+      <div class="form-actions">
+        <button class="btn" type="submit">Сохранить мой текст отдельной записью</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

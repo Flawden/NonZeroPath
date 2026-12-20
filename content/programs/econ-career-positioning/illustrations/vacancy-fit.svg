@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="340" viewBox="0 0 980 340" role="img" aria-label="Оценка соответствия вакансии">
+  <title>Оценка соответствия вакансии</title>
+  <desc>Соответствие вакансии оценивается по зонам: делал, делал рядом, могу освоить быстро, не подходит сейчас.</desc>
+  <rect x="0" y="0" width="980" height="340" rx="14" fill="#fbfcfe" />
+  <text x="490" y="34" text-anchor="middle" font-weight="700" font-size="20px" font-family="Arial,sans-serif" fill="#243746">Соответствие вакансии: не нужно 100%</text>
+  <rect x="40" y="80" width="210" height="170" rx="10" fill="#eaf6ee" stroke="#6a9a86" stroke-width="1.5" />
+  <rect x="270" y="80" width="210" height="170" rx="10" fill="#f4f8fb" stroke="#8ea3b8" stroke-width="1.5" />
+  <rect x="500" y="80" width="210" height="170" rx="10" fill="#fff8e8" stroke="#d2a84a" stroke-width="1.5" />
+  <rect x="730" y="80" width="210" height="170" rx="10" fill="#fdeeee" stroke="#d08a8a" stroke-width="1.5" />
+  <text x="145" y="112" text-anchor="middle" font-weight="700" font-size="14px" font-family="Arial,sans-serif" fill="#2f4858">Делал сам</text>
+  <text x="60" y="142" font-size="13px" font-family="Arial,sans-serif" fill="#3f5565">Есть факты, кейсы,</text><text x="60" y="164" font-size="13px" font-family="Arial,sans-serif" fill="#3f5565">артефакты, результат.</text>
+  <text x="375" y="112" text-anchor="middle" font-weight="700" font-size="14px" font-family="Arial,sans-serif" fill="#2f4858">Делал рядом</text>
+  <text x="290" y="142" font-size="13px" font-family="Arial,sans-serif" fill="#3f5565">Участвовал, понимаю</text><text x="290" y="164" font-size="13px" font-family="Arial,sans-serif" fill="#3f5565">контекст, нужна опора.</text>
+  <text x="605" y="112" text-anchor="middle" font-weight="700" font-size="14px" font-family="Arial,sans-serif" fill="#2f4858">Освою быстро</text>
+  <text x="520" y="142" font-size="13px" font-family="Arial,sans-serif" fill="#3f5565">Есть база, нужен</text><text x="520" y="164" font-size="13px" font-family="Arial,sans-serif" fill="#3f5565">конкретный план/практика.</text>
+  <text x="835" y="112" text-anchor="middle" font-weight="700" font-size="14px" font-family="Arial,sans-serif" fill="#2f4858">Не подходит сейчас</text>
+  <text x="750" y="142" font-size="13px" font-family="Arial,sans-serif" fill="#3f5565">Критичный разрыв,</text><text x="750" y="164" font-size="13px" font-family="Arial,sans-serif" fill="#3f5565">высокий риск или нет базы.</text>
+  <text x="490" y="292" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#3f5565">Решение: откликаться, если критичные требования закрыты или честно закрываемы; иначе — выбрать подготовку или другую роль.</text>
+</svg>

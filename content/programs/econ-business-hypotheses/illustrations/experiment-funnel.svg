@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="340" viewBox="0 0 900 340" role="img" aria-label="Воронка проверки спроса">
+  <text x="450" y="28" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#1f2937">От интереса к доказательству спроса</text>
+  <polygon points="150,60 750,60 660,120 240,120" fill="#dbeafe" stroke="#3b82f6" />
+  <text x="450" y="98" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#1f2937">Интерес</text><text x="700" y="98" font-size="13px" font-family="Arial,sans-serif" fill="#374151">клики, просмотры, «интересно»</text>
+  <polygon points="240,130 660,130 590,190 310,190" fill="#fde68a" stroke="#f59e0b" />
+  <text x="450" y="168" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#1f2937">Намерение</text><text x="700" y="168" font-size="13px" font-family="Arial,sans-serif" fill="#374151">заявка, созвон, демо, пилот</text>
+  <polygon points="310,200 590,200 540,260 360,260" fill="#bbf7d0" stroke="#10b981" />
+  <text x="450" y="238" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#1f2937">Оплата / обязательство</text><text x="700" y="238" font-size="13px" font-family="Arial,sans-serif" fill="#374151">предоплата, договор, пилот за деньги</text>
+  <text x="450" y="305" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#374151">Сильнее всего доказывают спрос фактическая оплата и повторяемое использование.</text>
+</svg>

@@ -1,0 +1,136 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  test-and-validate:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      NZP_HOST: 127.0.0.1
+      NZP_PORT: "8000"
+      NZP_DATA_DIR: ${{ runner.temp }}/nzp-ci-data
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Check full test collection
+        shell: pwsh
+        run: |
+          $out = python -m pytest --collect-only -q 2>&1
+          $out | Select-Object -Last 25
+          $sum = 0
+          foreach ($line in $out) {
+            if ($line -match '^tests/.*: (\d+)$') { $sum += [int]$Matches[1] }
+          }
+          Write-Host "collected_tests=$sum"
+          # Baseline: the accepted foundation suite has 223 tests.
+          # This is a minimum, not a cap: newly added tests are welcome.
+          if ($sum -lt 223) { Write-Host "ERROR: expected at least 223 collected tests"; exit 1 }
+
+      - name: Run tests (isolated temp storage)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:NZP_DATA_DIR | Out-Null
+          python -m pytest -q
+
+      - name: Validate content, SVG safety and isolated sync
+        shell: bash
+        run: |
+          mkdir -p "$NZP_DATA_DIR"
+          python - <<'PY'
+          import shutil
+          import sqlite3
+          import tempfile
+          from pathlib import Path
+
+          from app.domain.curriculum import load_curriculum
+          from app.services.content_service import sync_curriculum
+          from app.services.safe_markdown import looks_like_unsafe_svg
+          from app.storage.db import connect
+          from app.storage.migrations import migrate_db
+
+          root = Path.cwd()
+          content = root / "content"
+
+          svgs = sorted(content.glob("programs/**/*.svg"))
+          if not svgs:
+              raise SystemExit("ERROR: no SVG illustrations found")
+          for p in svgs:
+              reason = looks_like_unsafe_svg(p.read_bytes())
+              if reason:
+                  raise SystemExit(f"UNSAFE_SVG {p.as_posix()}: {reason}")
+          print("svg_checked", len(svgs))
+
+          with tempfile.TemporaryDirectory() as td:
+              run = Path(td)
+              run_content = run / "content"
+              shutil.copytree(content, run_content)
+
+              cur = load_curriculum(run_content)
+              if cur.errors:
+                  for e in cur.errors[:50]:
+                      print("ERROR:", e)
+                  raise SystemExit(1)
+              lesson_count = sum(len(p.lessons) for p in cur.programs)
+              print("curriculum directions", len(cur.directions), "programs", len(cur.programs), "lessons", lesson_count)
+              print("curriculum_errors", len(cur.errors), "warnings", len(cur.warnings))
+
+              db = run / "nzp.db"
+              conn = connect(db)
+              conn.close()
+              migrate_db(db, data_dir=run, backups_dir=run / "backups")
+
+              conn = connect(db)
+              try:
+                  conn.execute("BEGIN IMMEDIATE")
+                  result = sync_curriculum(conn, cur)
+                  conn.commit()
+              finally:
+                  conn.close()
+              print("sync ok", result.ok, "message", result.message)
+              print("sync_counts programs", result.programs, "modules", result.modules, "lessons", result.lessons)
+              if not result.ok:
+                  raise SystemExit(1)
+
+              conn = sqlite3.connect(db)
+              try:
+                  programs = conn.execute("select count(*) from programs where source='markdown'").fetchone()[0]
+                  modules = conn.execute("select count(*) from modules where source='markdown'").fetchone()[0]
+                  lessons = conn.execute("select count(*) from lessons where source='markdown'").fetchone()[0]
+                  econ_programs = conn.execute("select count(*) from programs where source='markdown' and external_id like 'program-econ-%'").fetchone()[0]
+                  econ_lessons = conn.execute("select count(*) from lessons l join modules m on m.id=l.module_id join programs p on p.id=m.program_id where p.external_id like 'program-econ-%'").fetchone()[0]
+              finally:
+                  conn.close()
+              print("db programs", programs, "modules", modules, "lessons", lessons)
+              print("db econ_programs", econ_programs, "econ_lessons", econ_lessons)
+
+              # Foundation release baseline only; NOT a permanent limit for future versions.
+              baseline_lessons = 102
+              baseline_econ = 8
+              if lessons < baseline_lessons:
+                  raise SystemExit(f"ERROR: baseline lessons {baseline_lessons} not preserved: {lessons}")
+              if econ_programs < baseline_econ:
+                  raise SystemExit(f"ERROR: baseline economic programs {baseline_econ} not preserved: {econ_programs}")
+          PY

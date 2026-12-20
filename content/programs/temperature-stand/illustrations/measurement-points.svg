@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260" role="img" aria-label="Пример расположения точек измерения в комнате">
+  <rect width="560" height="260" rx="14" fill="#f7f7fb"/>
+  <rect x="40" y="40" width="480" height="180" rx="6" fill="#ffffff" stroke="#9aa0b5" stroke-width="2"/>
+  <text x="60" y="70" font-family="sans-serif" font-size="16" fill="#33354a">окно</text>
+  <circle cx="90" cy="130" r="12" fill="#2f5fe0"/>
+  <circle cx="280" cy="140" r="12" fill="#2f5fe0"/>
+  <circle cx="470" cy="130" r="12" fill="#2f5fe0"/>
+  <circle cx="180" cy="190" r="12" fill="#2f5fe0"/>
+  <circle cx="380" cy="190" r="12" fill="#2f5fe0"/>
+  <text x="60" y="245" font-family="sans-serif" font-size="15" fill="#55576c">5 точек: у окна · центр · у двери · слева · справа</text>
+</svg>

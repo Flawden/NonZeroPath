@@ -1,0 +1,37 @@
+# Local runtime data (must stay outside repo / uncommitted)
+.env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# User data / secrets / local DBs
+user-data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+backups/
+exports/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Local patch/agent/log artifacts (must never be committed)
+logs/
+.nzp-patch-backups/
+.pytest_tmp*/
+tmp*/
+*.tmp
+*.bak
+*.swp
+
+# Local IDE/agent configs
+.claude/
+.codex/
+.gemini/

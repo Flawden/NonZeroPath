@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Профиль</h1>
+    <div class="muted">Цели, интересы, навыки и предпочтения — чтобы система подстраивалась под ваш реальный ритм.</div>
+  </div>
+</div>
+
+<div class="grid two">
+  <section class="card">
+    <h2>Основное</h2>
+    <form method="post" action="/profile/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label>Имя / как обращаться
+          <input name="display_name" value="{{ profile.display_name or '' }}" maxlength="120" placeholder="Например: Алекс">
+        </label>
+        <label>Предпочитаемый ритм
+          <input name="preferred_rhythm" value="{{ profile.preferred_rhythm or '' }}" maxlength="500" placeholder="Например: 15–30 минут в день">
+        </label>
+        <label class="full">Цели
+          <textarea name="goals" rows="4" placeholder="Чего хочу добиться">{{ profile.goals or '' }}</textarea>
+        </label>
+        <label class="full">Интересы
+          <textarea name="interests" rows="3" placeholder="Что интересно изучать и пробовать">{{ profile.interests or '' }}</textarea>
+        </label>
+        <label class="full">Ограничения / контекст
+          <textarea name="constraints_text" rows="3" placeholder="Время, энергия, оборудование, здоровье и т.п.">{{ profile.constraints_text or '' }}</textarea>
+        </label>
+      </div>
+      <div class="form-actions"><button class="btn primary" type="submit">Сохранить профиль</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Предпочтения обучения</h2>
+    <form method="post" action="/profile/preferences"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="stack">
+        <label class="row"><span><input type="checkbox" name="prefers_small_steps" value="1" {% if prefs.prefers_small_steps %}checked{% endif %}> Маленькие шаги</span></label>
+        <label class="row"><span><input type="checkbox" name="prefers_practice_first" value="1" {% if prefs.prefers_practice_first %}checked{% endif %}> Сначала практика</span></label>
+        <label class="row"><span><input type="checkbox" name="prefers_theory_first" value="1" {% if prefs.prefers_theory_first %}checked{% endif %}> Сначала теория</span></label>
+        <label class="row"><span><input type="checkbox" name="prefers_visual" value="1" {% if prefs.prefers_visual %}checked{% endif %}> Визуальные схемы/примеры</span></label>
+        <label class="row"><span><input type="checkbox" name="prefers_checklists" value="1" {% if prefs.prefers_checklists %}checked{% endif %}> Чек-листы</span></label>
+        <label>Заметка о предпочтениях
+          <textarea name="notes" rows="4" placeholder="Что помогает учиться легче">{{ prefs.notes or '' }}</textarea>
+        </label>
+      </div>
+      <div class="form-actions"><button class="btn primary" type="submit">Сохранить предпочтения</button></div>
+    </form>
+  </section>
+</div>
+
+<div class="grid two section-gap">
+  <section class="card">
+    <h2>Навыки и уровень</h2>
+    <form method="post" action="/profile/skills/add" class="section-gap" style="margin-top:0"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label>Навык
+          <input name="name" maxlength="120" placeholder="Например: пайка, Python, 3D-печать" required>
+        </label>
+        <label>Уровень (0–5)
+          <input name="level" type="number" min="0" max="5" value="0">
+        </label>
+        <label class="full">Комментарий
+          <input name="description" maxlength="1000" placeholder="Что уже умею / что хочу освоить">
+        </label>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">Добавить навык</button></div>
+    </form>
+
+    {% if skills %}
+      <table class="section-gap">
+        <thead><tr><th>Навык</th><th>Уровень</th><th>Обновить</th></tr></thead>
+        <tbody>
+        {% for sk in skills %}
+          {% set lv = levels.get(sk.id) %}
+          <tr>
+            <td><strong>{{ sk.name }}</strong><div class="small muted">{{ sk.description or '' }}</div></td>
+            <td>{{ lv.level if lv else 0 }}/5</td>
+            <td>
+              <form method="post" action="/profile/skills/{{ sk.id }}/level" class="row"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input style="max-width:90px" type="number" min="0" max="5" name="level" value="{{ lv.level if lv else 0 }}">
+                <input style="max-width:220px" name="evidence_note" placeholder="основание (необязательно)" value="{{ lv.evidence_note if lv and lv.evidence_note else '' }}">
+                <button class="btn small" type="submit">Ок</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty section-gap">Навыки пока не добавлены. Можно начать с 2–3 навыков, которые важны прямо сейчас.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Трудности и препятствия</h2>
+    <form method="post" action="/profile/difficulties/add"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label class="full">Что мешает
+          <textarea name="description" rows="3" placeholder="Например: сложно начать, не хватает времени, путаюсь в схеме" required></textarea>
+        </label>
+        <label>Контекст
+          <select name="context_type">
+            <option value="general">Общее</option>
+            <option value="lesson">Урок/шаг</option>
+            <option value="project">Проект</option>
+            <option value="skill">Навык</option>
+          </select>
+        </label>
+        <label>Влияние
+          <input name="impact" maxlength="1000" placeholder="Как это мешает">
+        </label>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">Добавить трудность</button></div>
+    </form>
+
+    {% if difficulties %}
+      <ul class="list section-gap">
+        {% for d in difficulties %}
+          <li class="row">
+            <div>
+              <div>{{ d.description }}</div>
+              <div class="small muted">{{ d.context_type }} {% if d.impact %}• {{ d.impact }}{% endif %}</div>
+            </div>
+            <div class="row">
+              <span class="pill status-{{ 'done' if d.status == 'resolved' else 'active' }}">{{ 'решено' if d.status == 'resolved' else 'открыто' }}</span>
+              {% if d.status != 'resolved' %}
+              <form method="post" action="/profile/difficulties/{{ d.id }}/resolve" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small" type="submit">Отметить решённым</button></form>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty section-gap">Пока нет записанных трудностей. Это полезно: видно, что именно тормозит путь.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

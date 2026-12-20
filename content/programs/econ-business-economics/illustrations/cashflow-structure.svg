@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="300" viewBox="0 0 920 300" role="img" aria-label="Схема денежного потока">
+  <rect width="920" height="300" fill="#fbfdff" />
+  <text x="460" y="30" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#1f2937">Денежный поток: остаток и чистый поток (разные показатели)</text>
+
+  <rect x="40" y="90" width="170" height="70" fill="#eff6ff" stroke="#475569" stroke-width="1.5" rx="10" ry="10" />
+  <text x="125" y="118" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Остаток на начало</text>
+  <text x="125" y="140" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">деньги в кассе/на счёте</text>
+
+  <text x="225" y="132" font-size="18px" font-family="Arial,sans-serif" fill="#334155">+</text>
+  <rect x="245" y="90" width="150" height="70" fill="#ecfdf5" stroke="#475569" stroke-width="1.5" rx="10" ry="10" />
+  <text x="320" y="118" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Поступления</text>
+  <text x="320" y="140" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">по датам получения</text>
+
+  <text x="410" y="132" font-size="18px" font-family="Arial,sans-serif" fill="#334155">−</text>
+  <rect x="430" y="90" width="150" height="70" fill="#fef2f2" stroke="#475569" stroke-width="1.5" rx="10" ry="10" />
+  <text x="505" y="118" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Выплаты</text>
+  <text x="505" y="140" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">по датам платежей</text>
+
+  <text x="595" y="132" font-size="18px" font-family="Arial,sans-serif" fill="#334155">=</text>
+  <rect x="615" y="80" width="170" height="90" fill="#eef2ff" stroke="#475569" stroke-width="1.5" rx="10" ry="10" />
+  <text x="700" y="112" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Остаток на конец</text>
+  <text x="700" y="134" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">прогнозный остаток</text>
+  <text x="700" y="152" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">если &lt; 0 — дефицит</text>
+
+  <rect x="245" y="200" width="335" height="60" fill="#f8fafc" stroke="#475569" stroke-width="1.5" rx="10" ry="10" />
+  <text x="412" y="224" text-anchor="middle" font-weight="700" font-size="13px" font-family="Arial,sans-serif" fill="#111827">Чистый денежный поток периода</text>
+  <text x="412" y="244" text-anchor="middle" font-size="11px" font-family="Arial,sans-serif" fill="#374151">= Поступления − Выплаты = Остаток конец − Остаток начало</text>
+
+  <line x1="320" y1="160" x2="320" y2="200" stroke="#64748b" stroke-dasharray="4 4" />
+  <line x1="505" y1="160" x2="505" y2="200" stroke="#64748b" stroke-dasharray="4 4" />
+  <text x="40" y="282" font-size="11px" font-family="Arial,sans-serif" fill="#374151">Прибыль ≠ деньги. Предоплата — движение денег; выручка признаётся по факту оказания/передачи (допущение указывать).</text>
+</svg>

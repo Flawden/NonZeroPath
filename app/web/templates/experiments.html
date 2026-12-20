@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="small muted"><a href="/academy">Академия</a> / Практика</div>
+    <h1>Практика и эксперименты</h1>
+    <div class="muted">Задания, которые можно делать по шагам. Оборудование не требуется: у каждого есть вариант на готовых данных.</div>
+  </div>
+</div>
+
+{% if focus %}<div class="notice">Показаны задания, связанные с уроком «{{ focus }}». Другие эксперименты тоже доступны ниже.</div>{% endif %}
+
+<div class="grid two">
+  {% for item in items %}
+    {% set st = progress_map.get(item.id, {}).get('status', 'not_started') %}
+    <section class="card continuation">
+      <div class="row">
+        <h2 style="margin:0;">{{ item.title }}</h2>
+        <span class="pill status-{{ st }}">{{ progress_labels.get(st, st) }}</span>
+      </div>
+      <div class="small muted" style="margin-top:6px;">{{ item.program_title }} · {{ item.module_title }}</div>
+      {% if item.summary %}<div class="small" style="margin-top:8px;">{{ item.summary }}</div>{% endif %}
+      <div class="row" style="margin-top:14px;">
+        <a class="btn primary" href="/academy/lessons/{{ item.id }}">Открыть задание</a>
+        <a class="btn" href="/lab">Открыть лабораторию</a>
+      </div>
+    </section>
+  {% else %}
+    <div class="empty">Практических заданий пока нет. Обновите учебные материалы на странице Академии.</div>
+  {% endfor %}
+</div>
+{% endblock %}

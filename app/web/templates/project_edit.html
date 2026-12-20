@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar">
+  <div><h1>{{ project.title }}</h1><div class="muted">Карточка проекта: цель, гипотеза, заметки, самопроверка и достижения.</div></div>
+  <a class="btn" href="/lab">← К лаборатории</a>
+</div>
+
+<div class="grid two">
+  <section class="card">
+    <h2>Параметры проекта</h2>
+    <form method="post" action="/lab/projects/save"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="id" value="{{project.id}}">
+      <div class="form-grid">
+        <label class="full">Название<input name="title" value="{{project.title}}" required></label>
+        <label class="full">Цель<textarea name="goal" rows="3">{{project.goal or ''}}</textarea></label>
+        <label class="full">Гипотеза / план проверки<textarea name="hypothesis" rows="3">{{project.hypothesis or ''}}</textarea></label>
+        <label>Статус<select name="status">{% for st in statuses %}<option value="{{st}}" {% if st==project.status %}selected{% endif %}>{{st}}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-actions"><button class="btn primary" type="submit">Сохранить проект</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Наблюдение / заметка по проекту</h2>
+    <form method="post" action="/lab/projects/{{project.id}}/note"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label class="full">Заголовок<input name="title" maxlength="200" placeholder="Что наблюдал"></label>
+        <label class="full">Текст (Markdown)<textarea name="body_markdown" rows="8" placeholder="Что сделал, что увидел, что не получилось, что дальше"></textarea></label>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">Добавить заметку</button></div>
+    </form>
+  </section>
+</div>
+
+<div class="grid two section-gap">
+  <section class="card">
+    <h2>Заметки проекта</h2>
+    {% if notes %}
+      <ul class="list">
+      {% for n in notes %}
+        <li>
+          <div class="row">
+            <strong>{{n.title}}</strong>
+            <span class="pill status-{{'archived' if n.status=='archived' else 'active'}}">{{ 'архив' if n.status=='archived' else 'активно' }}</span>
+          </div>
+                    <form method="post" action="/lab/notes/{{n.id}}/save" class="section-gap" style="margin-top:8px;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="expected_revision" value="{{ n.revision or 0 }}">
+            <input type="hidden" name="back_url" value="/lab/projects/{{project.id}}/edit">
+            <div class="form-grid">
+              <label class="full">Название<input name="title" value="{{n.title}}"></label>
+              <label class="full">Текст заметки (Markdown)<textarea name="body_markdown" rows="4">{{n.body_markdown or ''}}</textarea></label>
+            </div>
+            <div class="form-actions">
+              <button class="btn small" type="submit">Сохранить</button>
+            </div>
+          </form>
+          <form method="post" action="/lab/notes/{{n.id}}/archive" class="inline" data-confirm="Переключить архивный статус заметки?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small ghost" type="submit">{{ 'Вернуть из архива' if n.status=='archived' else 'Архивировать' }}</button></form>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty">Заметок пока нет. Короткое наблюдение после шага уже полезно.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Связанные достижения и самопроверки</h2>
+    <h3>Достижения</h3>
+    {% if achievements %}
+      <ul class="list">{% for a in achievements %}<li><strong>{{a.title}}</strong><div class="small muted">{{a.fact}}</div></li>{% endfor %}</ul>
+    {% else %}<div class="empty">Пока нет достижений, связанных с проектом.</div>{% endif %}
+    <h3 class="section-gap">Самопроверки</h3>
+    {% if checks %}
+      <ul class="list">{% for c in checks %}<li><span class="pill">{{c.result}}</span> {{c.question}}<div class="small muted">{{c.answer or ''}}</div></li>{% endfor %}</ul>
+    {% else %}<div class="empty">Самопроверок по проекту пока нет.</div>{% endif %}
+  </section>
+</div>
+<div class="section-gap"><a class="btn" href="/search/item/project/{{ project.id }}">Вложения и связи</a></div>
+{% endblock %}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="360" viewBox="0 0 980 360" role="img" aria-label="Сетевой график и критический путь">
+<text x="490" y="30" text-anchor="middle" font-size="16px" font-family="Arial,sans-serif" fill="#111">Сетевой график (PDM) и критический путь — учебный пример</text>
+<circle cx="90" cy="170" r="38" fill="#ffeceb" stroke="#c44" stroke-width="2.5" /><text x="90" y="166" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">Старт</text><text x="90" y="184" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">0</text>
+<circle cx="280" cy="100" r="42" fill="#ffeceb" stroke="#c44" stroke-width="2.5" /><text x="280" y="95" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">A</text><text x="280" y="113" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">3 дня</text>
+<circle cx="280" cy="250" r="42" fill="#f6f8fa" stroke="#555" stroke-width="2" /><text x="280" y="245" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">B</text><text x="280" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">2 дня</text>
+<circle cx="500" cy="100" r="42" fill="#ffeceb" stroke="#c44" stroke-width="2.5" /><text x="500" y="95" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">C</text><text x="500" y="113" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">4 дня</text>
+<circle cx="500" cy="250" r="42" fill="#f6f8fa" stroke="#555" stroke-width="2" /><text x="500" y="245" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">D</text><text x="500" y="263" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">2 дня</text>
+<circle cx="720" cy="170" r="42" fill="#ffeceb" stroke="#c44" stroke-width="2.5" /><text x="720" y="165" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">E</text><text x="720" y="183" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">2 дня</text>
+<circle cx="890" cy="170" r="38" fill="#ffeceb" stroke="#c44" stroke-width="2.5" /><text x="890" y="166" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">Финиш</text><text x="890" y="184" text-anchor="middle" font-size="12px" font-family="Arial,sans-serif" fill="#333">9</text>
+<path d="M128 160 L238 112" stroke="#c44" stroke-width="2.8" fill="none" /><path d="M128 182 L238 238" stroke="#666" stroke-width="2" fill="none" />
+<path d="M322 100 L458 100" stroke="#c44" stroke-width="2.8" fill="none" /><path d="M322 250 L458 250" stroke="#666" stroke-width="2" fill="none" />
+<path d="M542 108 L678 158" stroke="#c44" stroke-width="2.8" fill="none" /><path d="M542 242 L678 182" stroke="#666" stroke-width="2" fill="none" />
+<path d="M762 170 L852 170" stroke="#c44" stroke-width="2.8" fill="none" />
+<text x="170" y="120" font-size="12px" font-family="Arial,sans-serif" fill="#333">FS</text><text x="170" y="228" font-size="12px" font-family="Arial,sans-serif" fill="#333">FS</text>
+<text x="390" y="90" font-size="12px" font-family="Arial,sans-serif" fill="#333">FS</text><text x="390" y="240" font-size="12px" font-family="Arial,sans-serif" fill="#333">FS</text>
+<text x="620" y="120" font-size="12px" font-family="Arial,sans-serif" fill="#333">FS</text><text x="620" y="232" font-size="12px" font-family="Arial,sans-serif" fill="#333">FS</text>
+<text x="490" y="320" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">Критический путь: Старт → A → C → E → Финиш (3+4+2 = 9 дней). Работы на нём не имеют резерва.</text>
+<text x="490" y="344" text-anchor="middle" font-size="13px" font-family="Arial,sans-serif" fill="#333">Ветка B→D длится 4 дня, резерв = 9-4 = 5 дней (при общей длительности 9).</text>
+</svg>

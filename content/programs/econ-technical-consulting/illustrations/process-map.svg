@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="260" viewBox="0 0 920 260" role="img" aria-label="Карта процесса">
+  <text x="460" y="32" text-anchor="middle" font-size="16px" font-family="Arial, sans-serif" fill="#111">Простая карта процесса (as-is / как есть)</text>
+
+  <rect x="30" y="90" width="130" height="70" fill="#fffaf0" stroke="#9a6b1f" stroke-width="2" rx="10" ry="10" />
+  <text x="95" y="120" text-anchor="middle" font-size="16px" font-family="Arial, sans-serif" fill="#111">Вход</text>
+  <text x="95" y="142" text-anchor="middle" font-size="13px" font-family="Arial, sans-serif" fill="#333">заявка / руда / деталь</text>
+
+  <rect x="200" y="90" width="150" height="70" fill="#eef6ff" stroke="#2b5b8a" stroke-width="2" rx="10" ry="10" />
+  <text x="275" y="118" text-anchor="middle" font-size="16px" font-family="Arial, sans-serif" fill="#111">Шаг 1</text>
+  <text x="275" y="140" text-anchor="middle" font-size="13px" font-family="Arial, sans-serif" fill="#333">кто / что делает</text>
+
+  <rect x="390" y="90" width="150" height="70" fill="#eef6ff" stroke="#2b5b8a" stroke-width="2" rx="10" ry="10" />
+  <text x="465" y="118" text-anchor="middle" font-size="16px" font-family="Arial, sans-serif" fill="#111">Шаг 2</text>
+  <text x="465" y="140" text-anchor="middle" font-size="13px" font-family="Arial, sans-serif" fill="#333">где задержка / риск</text>
+
+  <rect x="580" y="90" width="150" height="70" fill="#eef6ff" stroke="#2b5b8a" stroke-width="2" rx="10" ry="10" />
+  <text x="655" y="118" text-anchor="middle" font-size="16px" font-family="Arial, sans-serif" fill="#111">Шаг 3</text>
+  <text x="655" y="140" text-anchor="middle" font-size="13px" font-family="Arial, sans-serif" fill="#333">контроль / передача</text>
+
+  <rect x="770" y="90" width="120" height="70" fill="#fffaf0" stroke="#9a6b1f" stroke-width="2" rx="10" ry="10" />
+  <text x="830" y="120" text-anchor="middle" font-size="16px" font-family="Arial, sans-serif" fill="#111">Выход</text>
+  <text x="830" y="142" text-anchor="middle" font-size="13px" font-family="Arial, sans-serif" fill="#333">результат</text>
+
+  <path d="M160 125 L200 125" stroke="#444" stroke-width="2.2" fill="none" />
+  <path d="M350 125 L390 125" stroke="#444" stroke-width="2.2" fill="none" />
+  <path d="M540 125 L580 125" stroke="#444" stroke-width="2.2" fill="none" />
+  <path d="M730 125 L770 125" stroke="#444" stroke-width="2.2" fill="none" />
+
+  <text x="275" y="205" text-anchor="middle" font-size="13px" font-family="Arial, sans-serif" fill="#333">Время</text>
+  <text x="465" y="205" text-anchor="middle" font-size="13px" font-family="Arial, sans-serif" fill="#333">Ответственный</text>
+  <text x="655" y="205" text-anchor="middle" font-size="13px" font-family="Arial, sans-serif" fill="#333">Проблема/факт</text>
+  <path d="M275 170 L275 190" stroke="#444" stroke-width="2.2" fill="none" />
+  <path d="M465 170 L465 190" stroke="#444" stroke-width="2.2" fill="none" />
+  <path d="M655 170 L655 190" stroke="#444" stroke-width="2.2" fill="none" />
+</svg>
