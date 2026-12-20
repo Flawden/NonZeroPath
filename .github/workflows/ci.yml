@@ -19,7 +19,6 @@ jobs:
     env:
       NZP_HOST: 127.0.0.1
       NZP_PORT: "8000"
-      NZP_DATA_DIR: ${{ runner.temp }}/nzp-ci-data
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,12 +50,16 @@ jobs:
 
       - name: Run tests (isolated temp storage)
         shell: pwsh
+        env:
+          NZP_DATA_DIR: ${{ runner.temp }}/nzp-ci-data
         run: |
           New-Item -ItemType Directory -Force -Path $env:NZP_DATA_DIR | Out-Null
           python -m pytest -q
 
       - name: Validate content, SVG safety and isolated sync
         shell: bash
+        env:
+          NZP_DATA_DIR: ${{ runner.temp }}/nzp-ci-data
         run: |
           mkdir -p "$NZP_DATA_DIR"
           python - <<'PY'
