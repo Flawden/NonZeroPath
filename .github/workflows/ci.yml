@@ -51,17 +51,23 @@ jobs:
       - name: Run tests (isolated temp storage)
         shell: pwsh
         env:
-          NZP_DATA_DIR: ${{ runner.temp }}/nzp-ci-data
+          NZP_DATA_DIR: ${{ runner.workspace }}/.nzp-ci-data
+          TMP: ${{ runner.workspace }}/.nzp-ci-tmp
+          TEMP: ${{ runner.workspace }}/.nzp-ci-tmp
+          TMPDIR: ${{ runner.workspace }}/.nzp-ci-tmp
         run: |
-          New-Item -ItemType Directory -Force -Path $env:NZP_DATA_DIR | Out-Null
+          New-Item -ItemType Directory -Force -Path $env:NZP_DATA_DIR, $env:TMP | Out-Null
           python -m pytest -q
 
       - name: Validate content, SVG safety and isolated sync
         shell: bash
         env:
-          NZP_DATA_DIR: ${{ runner.temp }}/nzp-ci-data
+          NZP_DATA_DIR: ${{ runner.workspace }}/.nzp-ci-data
+          TMP: ${{ runner.workspace }}/.nzp-ci-tmp
+          TEMP: ${{ runner.workspace }}/.nzp-ci-tmp
+          TMPDIR: ${{ runner.workspace }}/.nzp-ci-tmp
         run: |
-          mkdir -p "$NZP_DATA_DIR"
+          mkdir -p "$NZP_DATA_DIR" "$TMP"
           python - <<'PY'
           import shutil
           import sqlite3
