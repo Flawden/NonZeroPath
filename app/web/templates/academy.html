@@ -2,6 +2,7 @@
 {% block content %}
 <div class="topbar">
   <div>
+    <div class="hero-kicker">Шесть направлений развития</div>
     <h1>Академия</h1>
     <div class="muted">Направления, программы, модули и учебные шаги. Без гонки — только то, что реально двигает вперёд.</div>
   </div>
@@ -22,9 +23,9 @@
 
 <section class="card">
   <h2>Направления развития</h2>
-  <div class="grid cards">
+  <div class="grid cards directions">
     {% for d in directions if d.source == 'markdown' and d.content_active %}
-      <div class="card stat">
+      <div class="card stat direction-card">
         <div class="stat-label">{{ d.title }}</div>
         <div class="small muted" style="margin-top:6px;">{{ d.summary or d.description or '' }}</div>
       </div>
