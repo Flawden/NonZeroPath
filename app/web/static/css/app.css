@@ -113,6 +113,9 @@ form .form-grid .full{grid-column:1/-1}
 .notice.warn{border-left-color:var(--warn);background:var(--warn-soft)}
 
 /* tables */
+.table-wrap{overflow-x:auto;margin-bottom:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg-elev)}
+.table-wrap table{min-width:520px;margin-bottom:0}
+.table-wrap th,.table-wrap td{padding-left:14px;padding-right:14px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
