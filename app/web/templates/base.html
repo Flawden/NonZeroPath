@@ -12,21 +12,21 @@
   <div class="shell">
     <aside class="side">
       <div class="brand">
-        <div class="brand-mark">Н</div>
+        <div class="brand-mark" aria-hidden="true">Н</div>
         <div>
           <div class="brand-title">Ненулевой путь</div>
           <div class="brand-sub">личная система развития</div>
         </div>
       </div>
       <nav class="nav">
-        <a href="/" class="{{ 'active' if request.url.path == '/' else '' }}">Главная</a>
-        <a href="/profile" class="{{ 'active' if request.url.path.startswith('/profile') else '' }}">Профиль</a>
-        <a href="/academy" class="{{ 'active' if request.url.path.startswith('/academy') else '' }}">Академия</a>
-        <a href="/lab" class="{{ 'active' if request.url.path.startswith('/lab') else '' }}">Лаборатория</a>
-        <a href="/journal" class="{{ 'active' if request.url.path.startswith('/journal') else '' }}">Дневник</a>
-        <a href="/search" class="{{ 'active' if request.url.path.startswith('/search') else '' }}">Поиск</a>
-        <a href="/artifacts" class="{{ 'active' if request.url.path.startswith('/artifacts') else '' }}">Вложения</a>
-        <a href="/achievements" class="{{ 'active' if request.url.path.startswith('/achievements') else '' }}">Достижения</a>
+        <a href="/" class="{{ 'active' if request.url.path == '/' else '' }}"{% if request.url.path == '/' %} aria-current="page"{% endif %}>Главная</a>
+        <a href="/profile" class="{{ 'active' if request.url.path.startswith('/profile') else '' }}"{% if request.url.path.startswith('/profile') %} aria-current="page"{% endif %}>Профиль</a>
+        <a href="/academy" class="{{ 'active' if request.url.path.startswith('/academy') else '' }}"{% if request.url.path.startswith('/academy') %} aria-current="page"{% endif %}>Академия</a>
+        <a href="/lab" class="{{ 'active' if request.url.path.startswith('/lab') else '' }}"{% if request.url.path.startswith('/lab') %} aria-current="page"{% endif %}>Лаборатория</a>
+        <a href="/journal" class="{{ 'active' if request.url.path.startswith('/journal') else '' }}"{% if request.url.path.startswith('/journal') %} aria-current="page"{% endif %}>Дневник</a>
+        <a href="/search" class="{{ 'active' if request.url.path.startswith('/search') else '' }}"{% if request.url.path.startswith('/search') %} aria-current="page"{% endif %}>Поиск</a>
+        <a href="/artifacts" class="{{ 'active' if request.url.path.startswith('/artifacts') else '' }}"{% if request.url.path.startswith('/artifacts') %} aria-current="page"{% endif %}>Вложения</a>
+        <a href="/achievements" class="{{ 'active' if request.url.path.startswith('/achievements') else '' }}"{% if request.url.path.startswith('/achievements') %} aria-current="page"{% endif %}>Достижения</a>
       </nav>
       <div class="side-footer">
         <button class="btn ghost small" id="themeToggle" type="button">Тема: светлая/тёмная</button>
