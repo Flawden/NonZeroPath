@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="small muted crumbs"><a href="/academy">Академия</a> / <a href="/academy#directions">Направления</a> / {{ direction.title }}</div>
+    <div class="hero-kicker">Направление развития</div>
+    <h1>{{ direction.title }}</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">{{ direction.summary or direction.description or 'Программы этого направления собраны в одном месте.' }}</div>
+  </div>
+  <div class="row hero-actions">
+    <a class="btn" href="/academy#directions">← К направлениям</a>
+    <a class="btn" href="/academy?direction={{ direction.id }}#programs">Открыть в общем каталоге</a>
+  </div>
+</div>
+
+<section class="card section-gap" id="programs">
+  <div class="section-head"><h2>Учебные программы</h2><span class="small muted" id="programCount">Показано {{ learning_programs|length }} из {{ learning_programs|length }}</span></div>
+  {% set status_labels = {'planned':'Запланировано','active':'Активно','paused':'Пауза','done':'Завершено','archived':'В архиве'} %}
+  <div class="filter-bar" id="programFilters">
+    <div class="filter-group" role="group" aria-label="Фильтр программ по статусу">
+      <span class="small muted">Статус:</span>
+      {% for st in statuses %}<label class="filter-chip"><input type="checkbox" data-program-filter="status" value="{{ st }}" checked> {{ status_labels.get(st, st) }}</label>{% endfor %}
+    </div>
+    <div class="filter-group" role="radiogroup" aria-label="Фильтр по учебным шагам">
+      <span class="small muted">Шаги:</span>
+      <label class="filter-chip"><input type="radio" name="steps_mode" data-program-filter="steps" value="all" checked> Все программы</label>
+      <label class="filter-chip"><input type="radio" name="steps_mode" data-program-filter="steps" value="has"> Только с учебными шагами</label>
+      <label class="filter-chip"><input type="radio" name="steps_mode" data-program-filter="steps" value="none"> Только без учебных шагов</label>
+    </div>
+    <button class="btn small" id="resetProgramFilters" type="button">Сбросить фильтры</button>
+  </div>
+  {% if learning_programs %}
+    <div class="grid two" id="programGrid">
+      {% for p in learning_programs %}
+        <div class="card continuation program-card" data-status="{{ p.row.status }}" data-steps="{{ p.total }}" data-direction-id="{{ p.row.direction_id or '' }}">
+          <div class="row">
+            <strong>{{ p.row.title }}</strong>
+            <span class="pill status-{{ p.row.status }}">{{ p.row.status }}</span>
+          </div>
+          {% if p.row.alias %}<div class="small muted" style="margin-top:4px;">{{ p.row.alias }}</div>{% endif %}
+          <div class="small muted" style="margin-top:8px;">{{ p.row.summary or p.row.goal or '' }}</div>
+          <div class="progress-line" style="margin-top:12px;">
+            <div class="progress-track"><div class="progress-fill" style="width:{% if p.total %}{{ (p.done * 100 // p.total) }}{% else %}0{% endif %}%;"></div></div>
+            <span class="small muted">{{ p.done }} из {{ p.total }} шагов</span>
+          </div>
+          {% if p.review_count %}<div class="small muted">Обновлено изученных материалов: {{ p.review_count }}. Прогресс сохранён.</div>{% endif %}
+          <div class="row" style="margin-top:12px;">
+            <a class="btn primary" href="/academy/programs/{{ p.row.external_id }}">Открыть программу</a>
+            {% if p.next_url %}<a class="btn" href="{{ p.next_url }}">{{ p.next_title }}</a>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="empty" id="noProgramMatches" hidden>Под выбранные фильтры программ нет. Измени статусы или сними «только без шагов».</div>
+  {% else %}
+    <div class="empty">В этом направлении пока нет доступных учебных программ.</div>
+  {% endif %}
+</section>
+{% endblock %}

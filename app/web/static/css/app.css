@@ -192,6 +192,8 @@ details summary:hover{color:var(--amber)}
 .direction-card{display:block;color:var(--text);text-decoration:none;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
 .direction-card:hover{color:var(--text);text-decoration:none;border-color:var(--amber);transform:translateY(-2px);box-shadow:var(--shadow-hover)}
 .direction-card.selected{border-top-color:var(--amber);box-shadow:0 0 0 2px color-mix(in srgb,var(--amber) 35%,transparent),var(--shadow)}
+.direction-card-link{display:block;color:inherit;text-decoration:none}
+.direction-card-link:hover{color:inherit;text-decoration:none}
 .program-card[hidden]{display:none!important}
 
 /* responsive */

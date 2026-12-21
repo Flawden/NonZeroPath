@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Страница недоступна</div>
+    <h1>{{ status_code }} · {{ page_title }}</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">{{ message }}</div>
+  </div>
+  <div class="row hero-actions">
+    <a class="btn primary" href="{{ back_url }}">{{ back_label }}</a>
+  </div>
+</div>
+<section class="card soft-card">
+  <p class="muted">Проверьте адрес или вернитесь в рабочий раздел.</p>
+</section>
+{% endblock %}

@@ -90,6 +90,8 @@ def test_academy_program_filters_markup(tmp_path: Path, monkeypatch):
         assert 'value="none"' in r.text
         assert 'data-direction-id="1"' in r.text
         assert 'data-direction-title=' in r.text
+        assert '/academy/directions/' in r.text
+        assert 'Показать в общем каталоге' in r.text
         assert 'data-steps="' in r.text
         assert 'data-status="' in r.text
         assert 'Сбросить фильтры' in r.text
@@ -110,4 +112,42 @@ def test_academy_program_filters_markup(tmp_path: Path, monkeypatch):
         r2 = c.get('/academy?direction=999999')
         assert r2.status_code == 200
         assert 'id="programFilters"' in r2.text
+    get_settings.cache_clear()
+
+
+def test_academy_direction_page_and_404(tmp_path: Path, monkeypatch):
+    app, get_settings = make_client(tmp_path, monkeypatch)
+    with TestClient(app) as c:
+        c.get('/')
+        token = c.cookies.get('nzp_csrf', '')
+        c.headers.update({'Origin': 'http://testserver', 'X-NZP-CSRF': token})
+
+        r = c.get('/academy')
+        assert r.status_code == 200
+        assert '/academy/directions/direction-engineer-inventor' in r.text
+
+        r = c.get('/academy/directions/direction-engineer-inventor')
+        assert r.status_code == 200
+        assert 'Инженер-изобретатель' in r.text
+        assert 'id="programFilters"' in r.text
+        assert 'data-program-filter="steps"' in r.text
+        assert '← К направлениям' in r.text
+        assert 'Открыть в общем каталоге' in r.text
+        # only programs from this direction
+        assert 'data-direction-id="1"' in r.text
+        assert 'data-direction-id="2"' not in r.text
+
+        r = c.get('/academy/directions/1')
+        assert r.status_code == 200
+        assert 'Инженер-изобретатель' in r.text
+        assert 'data-direction-id="2"' not in r.text
+
+        r = c.get('/academy/directions/no-such-direction')
+        assert r.status_code == 404
+        assert 'Направление не найдено' in r.text
+        assert '← В академию' in r.text
+
+        r = c.get('/academy/directions/999999')
+        assert r.status_code == 404
+        assert 'Направление не найдено' in r.text
     get_settings.cache_clear()

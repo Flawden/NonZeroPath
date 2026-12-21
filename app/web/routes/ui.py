@@ -365,24 +365,7 @@ def academy(request: Request):
     prog_map = {p['id']: p['title'] for p in programs}
     mod_map = {m['id']: m['title'] for m in modules}
 
-    learning_programs: list[dict[str, Any]] = []
-    for p in programs:
-        if not (p.get("content_active") and p.get("source") == "markdown"):
-            continue
-        p_lessons = [l for l in learning_rows if int(l["program_id"]) == int(p["id"])]
-        done_ids = {
-            int(l["id"]) for l in p_lessons
-            if str(progress.get(int(l["id"]), {}).get("status") or "") in {"completed", "known", "skipped"}
-        }
-        next_lesson = next((l for l in p_lessons if int(l["id"]) not in done_ids), None)
-        learning_programs.append({
-            "row": p,
-            "total": len(p_lessons),
-            "done": len(done_ids),
-            "next_url": f"/academy/lessons/{next_lesson['id']}" if next_lesson else "",
-            "next_title": next_lesson["title"] if next_lesson else "Маршрут пройден — можно вернуться в любой момент",
-            "review_count": sum(int(l["id"]) in review_lessons for l in p_lessons),
-        })
+    learning_programs = _academy_learning_programs(programs, learning_rows, progress, review_lessons)
 
     sync_status = last_sync_status(s) or {}
     app_sync = getattr(request.app.state, "content_sync", None)
@@ -396,6 +379,68 @@ def academy(request: Request):
         dir_map=dir_map, prog_map=prog_map, mod_map=mod_map,
         learning_programs=learning_programs, progress_map=progress,
         progress_labels=PROGRESS_LABELS, sync_status=sync_status, inactive_lessons=inactive_lessons,
+    ))
+
+
+def _academy_learning_programs(programs, learning_rows, progress, review_lessons, *, direction_id: int | None = None):
+    items: list[dict[str, Any]] = []
+    for p in programs:
+        if not (p.get("content_active") and p.get("source") == "markdown"):
+            continue
+        if direction_id is not None and int(p.get("direction_id") or 0) != int(direction_id):
+            continue
+        p_lessons = [l for l in learning_rows if int(l["program_id"]) == int(p["id"])]
+        done_ids = {
+            int(l["id"]) for l in p_lessons
+            if str(progress.get(int(l["id"]), {}).get("status") or "") in {"completed", "known", "skipped"}
+        }
+        next_lesson = next((l for l in p_lessons if int(l["id"]) not in done_ids), None)
+        items.append({
+            "row": p,
+            "total": len(p_lessons),
+            "done": len(done_ids),
+            "next_url": f"/academy/lessons/{next_lesson['id']}" if next_lesson else "",
+            "next_title": next_lesson["title"] if next_lesson else "Маршрут пройден — можно вернуться в любой момент",
+            "review_count": sum(int(l["id"]) in review_lessons for l in p_lessons),
+        })
+    return items
+
+
+@router.get("/academy/directions/{direction_key}", response_class=HTMLResponse)
+def academy_direction(request: Request, direction_key: str):
+    s = request.app.state.settings
+    with db_session(s.db_path) as conn:
+        direction = None
+        key = str(direction_key).strip()
+        if key.isdigit() and 1 <= int(key) <= 2**63 - 1:
+            direction = get_row(conn, "directions", int(key))
+        if direction is None:
+            row = conn.execute(
+                "SELECT id FROM directions WHERE external_id=? AND source='markdown' AND content_active=1 LIMIT 1",
+                (key,),
+            ).fetchone()
+            if row:
+                direction = get_row(conn, "directions", int(row[0]))
+        if not direction or direction.get("source") != "markdown" or not direction.get("content_active"):
+            return templates.TemplateResponse(request, "error.html", _ctx(
+                request, page_title="Направление не найдено",
+                status_code=404,
+                message="Направление не найдено или недоступно.",
+                back_url="/academy",
+                back_label="← В академию",
+            ), status_code=404)
+
+        programs = list_rows(conn, "programs", order="sort_order, id", limit=500)
+        learning_rows = _learning_lessons(conn)
+        progress = _progress_map(conn)
+        review_lessons = {int(r[0].removeprefix("content.review.")) for r in conn.execute("SELECT key FROM app_settings WHERE key LIKE 'content.review.%'") if r[0].removeprefix("content.review.").isdigit()}
+
+    learning_programs = _academy_learning_programs(programs, learning_rows, progress, review_lessons, direction_id=int(direction["id"]))
+    return templates.TemplateResponse(request, "academy_direction.html", _ctx(
+        request, page_title=str(direction.get("title") or "Направление"),
+        direction=direction,
+        learning_programs=learning_programs,
+        progress_labels=PROGRESS_LABELS,
     ))
 
 

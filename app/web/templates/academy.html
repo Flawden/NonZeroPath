@@ -26,10 +26,13 @@
   <div class="section-head"><h2>Направления развития</h2><span class="muted">Выбери свой маршрут · <a href="/academy#programs">все направления</a></span></div>
   <div class="grid cards directions">
     {% for d in directions if d.source == 'markdown' and d.content_active %}
-      <a class="card stat direction-card" href="/academy?direction={{ d.id }}#programs" data-direction-id="{{ d.id }}" data-direction-title="{{ d.title }}">
-        <div class="stat-label">{{ d.title }}</div>
-        <div class="small muted" style="margin-top:6px;">{{ d.summary or d.description or '' }}</div>
-      </a>
+      <div class="card stat direction-card" data-direction-id="{{ d.id }}" data-direction-title="{{ d.title }}">
+        <a class="direction-card-link" href="/academy/directions/{{ d.external_id or d.id }}">
+          <div class="stat-label">{{ d.title }}</div>
+          <div class="small muted" style="margin-top:6px;">{{ d.summary or d.description or '' }}</div>
+        </a>
+        <div class="small" style="margin-top:10px;"><a href="/academy?direction={{ d.id }}#programs">Показать в общем каталоге</a></div>
+      </div>
     {% endfor %}
   </div>
 </section>
