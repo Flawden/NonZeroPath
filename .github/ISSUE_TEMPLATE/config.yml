@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Сообщение об уязвимости (приватно)
+    url: https://github.com/Flawden/NonZeroPath/security/advisories/new
+    about: Используйте приватный канал для уязвимостей. Не публикуйте эксплуатационные детали в публичных issues.
+  - name: Вопросы и обсуждения
+    url: https://github.com/Flawden/NonZeroPath/discussions
+    about: Вопросы по использованию, идеи и обсуждения — в Discussions.
