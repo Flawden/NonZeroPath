@@ -182,6 +182,18 @@ details summary:hover{color:var(--amber)}
 .conflict-card{border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn-soft) 55%,var(--bg-elev))}
 .list li .form-actions{margin-top:8px}
 
+/* academy filters */
+.filter-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px;margin-bottom:16px;border:1px solid var(--line);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--bg-soft) 65%,var(--bg-elev))}
+.filter-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filter-chip{display:inline-flex;flex-direction:row;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg-elev);font-size:13px;cursor:pointer}
+.filter-chip input{width:auto;accent-color:var(--accent)}
+.direction-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:13px}
+.direction-chip[hidden]{display:none}
+.direction-card{display:block;color:var(--text);text-decoration:none;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
+.direction-card:hover{color:var(--text);text-decoration:none;border-color:var(--amber);transform:translateY(-2px);box-shadow:var(--shadow-hover)}
+.direction-card.selected{border-top-color:var(--amber);box-shadow:0 0 0 2px color-mix(in srgb,var(--amber) 35%,transparent),var(--shadow)}
+.program-card[hidden]{display:none!important}
+
 /* responsive */
 @media (max-width:1100px){
   .lesson-layout{grid-template-columns:1fr}

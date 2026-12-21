@@ -22,24 +22,39 @@
   <span class="small muted">Материалы лежат в папке content; прогресс — отдельно в папке данных.</span>
 </div>
 
-<section class="card kicker-card">
-  <div class="section-head"><h2>Направления развития</h2><span class="muted">Выбери свой маршрут</span></div>
+<section class="card kicker-card" id="directions">
+  <div class="section-head"><h2>Направления развития</h2><span class="muted">Выбери свой маршрут · <a href="/academy#programs">все направления</a></span></div>
   <div class="grid cards directions">
     {% for d in directions if d.source == 'markdown' and d.content_active %}
-      <div class="card stat direction-card">
+      <a class="card stat direction-card" href="/academy?direction={{ d.id }}#programs" data-direction-id="{{ d.id }}" data-direction-title="{{ d.title }}">
         <div class="stat-label">{{ d.title }}</div>
         <div class="small muted" style="margin-top:6px;">{{ d.summary or d.description or '' }}</div>
-      </div>
+      </a>
     {% endfor %}
   </div>
 </section>
 
-<section class="card section-gap">
-  <h2>Учебные программы</h2>
+<section class="card section-gap" id="programs">
+  <div class="section-head"><h2>Учебные программы</h2><span class="small muted" id="programCount">Показано {{ learning_programs|length }} из {{ learning_programs|length }}</span></div>
+  {% set status_labels = {'planned':'Запланировано','active':'Активно','paused':'Пауза','done':'Завершено','archived':'В архиве'} %}
+  <div class="filter-bar" id="programFilters">
+    <div class="filter-group" role="group" aria-label="Фильтр программ по статусу">
+      <span class="small muted">Статус:</span>
+      {% for st in statuses %}<label class="filter-chip"><input type="checkbox" data-program-filter="status" value="{{ st }}" checked> {{ status_labels.get(st, st) }}</label>{% endfor %}
+    </div>
+    <div class="filter-group" role="radiogroup" aria-label="Фильтр по учебным шагам">
+      <span class="small muted">Шаги:</span>
+      <label class="filter-chip"><input type="radio" name="steps_mode" data-program-filter="steps" value="all" checked> Все программы</label>
+      <label class="filter-chip"><input type="radio" name="steps_mode" data-program-filter="steps" value="has"> Только с учебными шагами</label>
+      <label class="filter-chip"><input type="radio" name="steps_mode" data-program-filter="steps" value="none"> Только без учебных шагов</label>
+    </div>
+    <span class="direction-chip" id="directionChip" hidden>Направление: <strong id="directionChipTitle"></strong> <a href="/academy#programs" id="clearDirectionFilter" aria-label="Сбросить направление">×</a></span>
+    <button class="btn small" id="resetProgramFilters" type="button">Сбросить фильтры</button>
+  </div>
   {% if learning_programs %}
-    <div class="grid two">
+    <div class="grid two" id="programGrid">
       {% for p in learning_programs %}
-        <div class="card continuation program-card">
+        <div class="card continuation program-card" data-status="{{ p.row.status }}" data-steps="{{ p.total }}" data-direction-id="{{ p.row.direction_id or '' }}">
           <div class="row">
             <strong>{{ p.row.title }}</strong>
             <span class="pill status-{{ p.row.status }}">{{ p.row.status }}</span>
@@ -58,6 +73,7 @@
         </div>
       {% endfor %}
     </div>
+    <div class="empty" id="noProgramMatches" hidden>Под выбранные фильтры программ нет. Измени статусы или сними «только без шагов».</div>
   {% else %}
     <div class="empty">Программы из локальных материалов пока не загружены. Нажмите «Обновить учебные материалы».</div>
   {% endif %}

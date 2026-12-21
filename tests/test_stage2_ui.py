@@ -72,3 +72,42 @@ def test_ui_pages_render_and_crud_flow(tmp_path: Path, monkeypatch):
         r = c.get('/system/integrity'); assert r.status_code == 200; assert 'Проверка целостности' in r.text
 
     get_settings.cache_clear()
+
+def test_academy_program_filters_markup(tmp_path: Path, monkeypatch):
+    app, get_settings = make_client(tmp_path, monkeypatch)
+    with TestClient(app) as c:
+        c.get('/')
+        token = c.cookies.get('nzp_csrf', '')
+        c.headers.update({'Origin': 'http://testserver', 'X-NZP-CSRF': token})
+        r = c.get('/academy?direction=1')
+        assert r.status_code == 200
+        assert 'id="programFilters"' in r.text
+        assert 'data-program-filter="status"' in r.text
+        assert 'data-program-filter="steps"' in r.text
+        assert 'name="steps_mode"' in r.text
+        assert 'value="all" checked' in r.text
+        assert 'value="has"' in r.text
+        assert 'value="none"' in r.text
+        assert 'data-direction-id="1"' in r.text
+        assert 'data-direction-title=' in r.text
+        assert 'data-steps="' in r.text
+        assert 'data-status="' in r.text
+        assert 'Сбросить фильтры' in r.text
+        assert 'Запланировано' in r.text
+        assert 'Активно' in r.text
+        assert 'Пауза' in r.text
+        assert 'Завершено' in r.text
+        assert 'В архиве' in r.text
+        # internal identifiers remain machine values
+        assert 'value="planned"' in r.text
+        assert 'value="active"' in r.text
+        assert 'value="paused"' in r.text
+        assert 'value="done"' in r.text
+        assert 'value="archived"' in r.text
+        # empty-state text exists in markup (shown by JS when needed)
+        assert 'Под выбранные фильтры программ нет.' in r.text
+        # unknown direction should not break page rendering
+        r2 = c.get('/academy?direction=999999')
+        assert r2.status_code == 200
+        assert 'id="programFilters"' in r2.text
+    get_settings.cache_clear()
