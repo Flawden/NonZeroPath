@@ -80,7 +80,7 @@ def test_new_db_migration(tmp_path: Path):
     db = data / 'db' / 'app.db'
     (data / 'db').mkdir(parents=True)
     applied = migrate_db(db, data_dir=data, backups_dir=data/'backups')
-    assert applied == [1,2,3,4,5,6]
+    assert applied == [1,2,3,4,5,6,7]
     conn = sqlite3.connect(db)
     conn.row_factory = sqlite3.Row
     assert get_current_version(conn) == SCHEMA_VERSION
@@ -100,11 +100,11 @@ def test_upgrade_from_v1_preserves_user_data_and_creates_backup(tmp_path: Path):
     before = _snapshot_user_data(db)
 
     applied = migrate_db(db, data_dir=data, backups_dir=data/'backups')
-    assert applied == [2,3,4,5,6]
+    assert applied == [2,3,4,5,6,7]
 
     conn = sqlite3.connect(db)
     conn.row_factory = sqlite3.Row
-    assert get_current_version(conn) == 6
+    assert get_current_version(conn) == 7
     # revision/backfill preserved and set
     n = conn.execute('SELECT * FROM notes WHERE id=1').fetchone()
     j = conn.execute('SELECT * FROM journal_entries WHERE id=1').fetchone()
@@ -121,10 +121,10 @@ def test_upgrade_from_v1_preserves_user_data_and_creates_backup(tmp_path: Path):
     conn.close()
 
     # pre-migration backup created
-    backups = list((data/'backups').glob('*pre-migration-v1-to-v6*'))
+    backups = list((data/'backups').glob('*pre-migration-v1-to-v7*'))
     assert len(backups) == 1
     manifest = json.loads((backups[0] / 'backup_manifest.json').read_text(encoding='utf-8'))
-    assert manifest['label'] == 'pre-migration-v1-to-v6'
+    assert manifest['label'] == 'pre-migration-v1-to-v7'
 
 
 def test_migration_idempotent_rerun(tmp_path: Path):
@@ -317,7 +317,7 @@ os._exit(99)
     applied = migrate_db(db, data_dir=data, backups_dir=data/'backups')
     assert 2 in applied
     conn = sqlite3.connect(db)
-    assert get_current_version(conn) == 6
+    assert get_current_version(conn) == 7
     conn.close()
     after = _snapshot_user_data(db)
     assert after['notes'][0]['title'] == before['notes'][0]['title']
@@ -365,9 +365,9 @@ conn.close()
 
     # restart migration completes remaining
     applied = migrate_db(db, data_dir=data, backups_dir=data/'backups')
-    assert applied == [4,5,6]
+    assert applied == [4,5,6,7]
     conn = sqlite3.connect(db)
-    assert get_current_version(conn) == 6
+    assert get_current_version(conn) == 7
     conn.close()
 def _make_db_at_version(db_path: Path, version: int) -> None:
     # Build schema progressively by applying migrations up to target version on empty DB.
@@ -390,8 +390,12 @@ def _seed_min_user_data(db_path: Path, version: int) -> None:
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("INSERT OR IGNORE INTO profiles(id, display_name) VALUES (1,'P')")
     conn.execute("INSERT INTO projects(title,goal,status) VALUES ('Proj','Goal','active')")
-    conn.execute("INSERT INTO notes(title,body_markdown,file_path,source,project_id,lesson_id) VALUES ('N1','body','notes/n1.md','manual',1,NULL)")
-    conn.execute("INSERT INTO journal_entries(entry_date,title,body_markdown,file_path,mood,energy,project_id) VALUES ('2026-12-16','J1','jbody','journal/j1.md','','',1)")
+    if version >= 6:
+        conn.execute("INSERT INTO notes(title,body_markdown,file_path,source,project_id,lesson_id,revision) VALUES ('N1','body','notes/n1.md','manual',1,NULL,1)")
+        conn.execute("INSERT INTO journal_entries(entry_date,title,body_markdown,file_path,mood,energy,project_id,revision) VALUES ('2026-12-16','J1','jbody','journal/j1.md','','',1,1)")
+    else:
+        conn.execute("INSERT INTO notes(title,body_markdown,file_path,source,project_id,lesson_id) VALUES ('N1','body','notes/n1.md','manual',1,NULL)")
+        conn.execute("INSERT INTO journal_entries(entry_date,title,body_markdown,file_path,mood,energy,project_id) VALUES ('2026-12-16','J1','jbody','journal/j1.md','','',1)")
     conn.commit()
     conn.close()
     for rel, body in [('notes/n1.md', 'body'), ('journal/j1.md', 'jbody')]:
@@ -433,10 +437,12 @@ def test_upgrade_from_all_supported_versions_preserves_data(tmp_path: Path):
         assert after_notes[0]['body_markdown'] == before_notes[0]['body_markdown']
         assert after_notes[0]['file_path'] == before_notes[0]['file_path']
         assert after_notes[0]['project_id'] == before_notes[0]['project_id']
-        assert int(after_notes[0]['revision']) == 1
+        expected_revision = int(before_notes[0].get('revision') or 0) or 1
+        assert int(after_notes[0]['revision']) == expected_revision
         assert after_j[0]['title'] == before_j[0]['title']
         assert after_j[0]['body_markdown'] == before_j[0]['body_markdown']
-        assert int(after_j[0]['revision']) == 1
+        expected_j_revision = int(before_j[0].get('revision') or 0) or 1
+        assert int(after_j[0]['revision']) == expected_j_revision
         assert after_p[0]['title'] == before_p[0]['title']
 
 
@@ -465,7 +471,7 @@ def test_migration_waits_for_storage_lock_no_concurrent_schema_change(tmp_path: 
     t.join(timeout=30)
     assert not t.is_alive()
     assert 'err' not in results
-    assert results['applied'] == [2,3,4,5,6]
+    assert results['applied'] == [2,3,4,5,6,7]
     conn = sqlite3.connect(db)
     assert get_current_version(conn) == SCHEMA_VERSION
     conn.close()

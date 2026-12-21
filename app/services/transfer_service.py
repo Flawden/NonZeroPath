@@ -84,9 +84,15 @@ def _entry_limit(name):
     raise ValueError(f'Unsupported portable entry: {name!r}')
 
 
+# Local auth/session tables exist in DB but are intentionally excluded from portable transfer.
+# They contain credentials/sessions and must not be exported/imported as portable content.
+LOCAL_ONLY_TABLES = ('users', 'auth_sessions')
+
 def _schema(conn):
     names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
-    if names != set(TABLES):
+    expected = set(TABLES)
+    local = set(LOCAL_ONLY_TABLES)
+    if not expected.issubset(names) or not names.issubset(expected | local):
         raise ValueError('Unsupported database tables; export would lose records')
     return {t: list(conn.execute(f'PRAGMA table_info({t})')) for t in TABLES}
 
@@ -216,7 +222,9 @@ def _new_db(root, records, manifest_hash):
         tables = _validate_records(conn,records)
         conn.execute('BEGIN IMMEDIATE')
         conn.execute('PRAGMA defer_foreign_keys=ON')
-        for t in ('profiles','learning_preferences','schema_migrations'):
+        # Migrations may seed defaults (profiles/preferences/app_settings). Imported data is authoritative.
+        # Local auth/session state is not part of portable format and is cleared on portable import.
+        for t in ('profiles', 'learning_preferences', 'app_settings', 'auth_sessions', 'users', 'schema_migrations'):
             conn.execute(f'DELETE FROM {t}')
         cols = _columns(conn)
         for t in TABLES:

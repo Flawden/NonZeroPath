@@ -40,10 +40,10 @@ def test_migrations_create_schema(tmp_path: Path):
     s = make_settings(tmp_path)
     s.ensure_data_dirs()
     applied = migrate_db(s.db_path, data_dir=s.data_dir, backups_dir=s.backups_dir)
-    assert applied == [1, 2, 3, 4, 5, 6]
+    assert applied == [1, 2, 3, 4, 5, 6, 7]
 
     with db_session(s.db_path) as conn:
-        assert get_current_version(conn) == 6
+        assert get_current_version(conn) == 7
         tables = {
             r["name"]
             for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
@@ -82,7 +82,7 @@ def test_health_endpoint_uses_local_temp_data(tmp_path: Path, monkeypatch):
         body = r.json()
         assert body["status"] == "ok"
         assert body["db_ok"] is True
-        assert body["schema_version"] == 6
+        assert body["schema_version"] == 7
         assert body["host"] == "127.0.0.1"
     get_settings.cache_clear()
 
