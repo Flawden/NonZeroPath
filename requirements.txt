@@ -7,5 +7,5 @@ pytest==8.3.4
 httpx==0.28.1
 python-multipart==0.0.20
 PyYAML==6.0.2
-markdown==3.7
+markdown==3.8.1
 bleach==6.2.0
