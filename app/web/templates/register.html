@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Доступ</div>
+    <h1>Регистрация</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">Создание нового аккаунта. Доступно только когда владелец включил регистрацию и завершена изоляция данных.</div>
+  </div>
+</div>
+
+<section class="card" style="max-width:760px;">
+  {% if error %}<div class="notice err">{{ error }}</div>{% endif %}
+  {% if show_form %}
+  <form method="post" action="/auth/register">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <label>Email
+        <input name="email" type="email" autocomplete="username" required maxlength="254" value="{{ email or '' }}">
+      </label>
+      <label>Имя
+        <input name="display_name" type="text" maxlength="80" value="{{ display_name or '' }}" placeholder="Как показывать в интерфейсе">
+      </label>
+      <label>Пароль
+        <input name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="256">
+      </label>
+      <label>Повтор пароля
+        <input name="password2" type="password" autocomplete="new-password" required minlength="10" maxlength="256">
+      </label>
+    </div>
+    <div class="form-actions row" style="margin-top:14px;">
+      <button class="btn primary" type="submit">Создать аккаунт</button>
+      <a class="btn" href="/auth/login">Уже есть аккаунт</a>
+    </div>
+  </form>
+  {% else %}
+    <div class="row" style="margin-top:8px;">
+      <a class="btn primary" href="/auth/login">Перейти ко входу</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -32,6 +32,18 @@
         <button class="btn ghost small" id="themeToggle" type="button">Тема: светлая/тёмная</button>
         <a class="small muted" href="/system/transfer">Экспорт и импорт</a>
         <a class="small muted" href="/system/integrity">Проверка целостности</a>
+        {% if current_user and current_user.role in ['owner','local'] %}
+        <a class="small muted" href="/admin">Админ-панель</a>
+        {% endif %}
+        {% if current_user and current_user.role != 'local' %}
+        <div class="small muted">{{ current_user.display_name or current_user.email }}</div>
+        <form method="post" action="/auth/logout" style="margin-top:8px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn ghost small" type="submit">Выйти</button>
+        </form>
+        {% else %}
+        <div class="small muted">Локальный режим</div>
+        {% endif %}
         <div class="small muted">Данные хранятся локально.</div>
       </div>
     </aside>

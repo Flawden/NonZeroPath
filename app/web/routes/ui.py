@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 
 from app.web.security import ensure_csrf_token, require_csrf
+from app.web.auth import require_user
 
 from app.domain.curriculum import parse_frontmatter
 from app.services.content_service import (
@@ -39,7 +40,11 @@ def _db_write(request: Request):
     return db_session(s.db_path, immediate=True)
 
 
-router = APIRouter(dependencies=[Depends(require_csrf)])
+def _require_user_dep(request: Request):
+    return require_user(request)
+
+
+router = APIRouter(dependencies=[Depends(require_csrf), Depends(_require_user_dep)])
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))
 
 STATUSES = ["planned", "active", "paused", "done", "archived"]
@@ -64,6 +69,7 @@ def _opt_int(v: Any) -> int | None:
 
 def _ctx(request: Request, **extra):
     settings = request.app.state.settings
+    current_user = getattr(request.state, "current_user", None)
     base = {
         "request": request,
         "app_name": settings.app_name,
@@ -73,6 +79,7 @@ def _ctx(request: Request, **extra):
         "results": RESULTS,
         "today": date.today().isoformat(),
         "csrf_token": ensure_csrf_token(request),
+        "current_user": current_user,
     }
     base.update(extra)
     return base

@@ -259,6 +259,19 @@ def set_user_password(conn: sqlite3.Connection, *, user_id: int, password: str) 
     )
 
 
+def registration_enabled(conn: sqlite3.Connection) -> bool:
+    return (get_setting(conn, "registration_enabled", "0") or "0") == "1"
+
+
+def set_registration_enabled(conn: sqlite3.Connection, enabled: bool) -> None:
+    set_setting(conn, "registration_enabled", "1" if enabled else "0")
+
+
+def count_owners(conn: sqlite3.Connection) -> int:
+    row = conn.execute("SELECT COUNT(*) FROM users WHERE role='owner'").fetchone()
+    return int(row[0]) if row else 0
+
+
 def get_setting(conn: sqlite3.Connection, key: str, default: str | None = None) -> str | None:
     row = conn.execute("SELECT value FROM app_settings WHERE key=?", (key,)).fetchone()
     if row is None:

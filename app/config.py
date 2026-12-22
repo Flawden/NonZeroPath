@@ -23,6 +23,9 @@ class Settings(BaseSettings):
         alias="NZP_CONTENT_DIR",
     )
     log_level: str = Field(default="INFO", alias="NZP_LOG_LEVEL")
+    require_auth: bool = Field(default=False, alias="NZP_REQUIRE_AUTH")
+    trusted_hosts: str = Field(default="", alias="NZP_TRUSTED_HOSTS")  # comma-separated host[:port]
+    cookie_secure: bool = Field(default=False, alias="NZP_COOKIE_SECURE")
 
     @property
     def db_path(self) -> Path:
@@ -76,11 +79,12 @@ class Settings(BaseSettings):
             p.mkdir(parents=True, exist_ok=True)
 
     def validate_local_only(self) -> None:
-        # Stage 1 safety guard: no network exposure by default.
-        if self.host not in {"127.0.0.1", "localhost", "::1"}:
+        # Local-only by default. Non-local bind is allowed only when auth is explicitly required
+        # (server-mode preparation). Do NOT expose publicly before full per-user isolation is complete.
+        if self.host not in {"127.0.0.1", "localhost", "::1"} and not self.require_auth:
             raise ValueError(
-                f"Refusing to bind to non-local host {self.host!r}. "
-                "Set NZP_HOST=127.0.0.1 for local-only mode."
+                f"Refusing to bind to non-local host {self.host!r} without NZP_REQUIRE_AUTH=1. "
+                "Set NZP_HOST=127.0.0.1 for local-only mode, or enable auth-required server mode explicitly."
             )
 
 
