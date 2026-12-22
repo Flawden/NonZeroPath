@@ -44,6 +44,16 @@ def require_user(request: Request) -> User:
     raise _LoginRedirect(next_url)
 
 
+def current_user_id(request: Request) -> int | None:
+    """Return DB user id for authenticated owner/user. None in local anonymous mode."""
+    user = getattr(request.state, "current_user", None)
+    if user is None:
+        user = require_user(request)
+    if getattr(user, "role", None) == "local" or not getattr(user, "id", 0):
+        return None
+    return int(user.id)
+
+
 class _LoginRedirect(Exception):
     def __init__(self, next_url: str):
         self.next_url = next_url
