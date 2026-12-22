@@ -41,6 +41,9 @@ def test_migration_v7_creates_auth_tables_and_settings(tmp_path: Path):
     assert settings['course_access_default'] == 'all'
     user_cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
     assert 'email_verified_at' in user_cols  # reserved for future email verification (not enforced in MVP)
+    for table in ['projects','notes','journal_entries','achievements','lesson_progress','profiles','learning_preferences','entity_links','entity_tags','artifacts']:
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        assert 'user_id' in cols, table
     conn.close()
 
 

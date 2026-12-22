@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import sqlite3
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 MIGRATIONS: list[tuple[int, str]] = [
     (
@@ -376,6 +376,41 @@ MIGRATIONS: list[tuple[int, str]] = [
         8,
         r"""
         ALTER TABLE users ADD COLUMN email_verified_at TEXT;
+        """
+    ),
+    (
+        9,
+        r"""
+        -- Per-user ownership foundation. Existing single-user rows remain NULL until owner bootstrap assigns them.
+        -- NOTE: profiles/learning_preferences remain singleton rows for now (local/owner compatibility).
+        -- Multi-user profile rows will be introduced with the data-isolation migration when per-user routing is complete.
+        ALTER TABLE profiles ADD COLUMN user_id INTEGER;
+        ALTER TABLE learning_preferences ADD COLUMN user_id INTEGER;
+        ALTER TABLE projects ADD COLUMN user_id INTEGER;
+        ALTER TABLE notes ADD COLUMN user_id INTEGER;
+        ALTER TABLE journal_entries ADD COLUMN user_id INTEGER;
+        ALTER TABLE achievements ADD COLUMN user_id INTEGER;
+        ALTER TABLE lesson_progress ADD COLUMN user_id INTEGER;
+        ALTER TABLE self_checks ADD COLUMN user_id INTEGER;
+        ALTER TABLE difficulties ADD COLUMN user_id INTEGER;
+        ALTER TABLE artifacts ADD COLUMN user_id INTEGER;
+        ALTER TABLE profile_skill_levels ADD COLUMN user_id INTEGER;
+        ALTER TABLE entity_links ADD COLUMN user_id INTEGER;
+        ALTER TABLE entity_tags ADD COLUMN user_id INTEGER;
+
+        CREATE INDEX IF NOT EXISTS idx_profiles_user ON profiles(user_id);
+        CREATE INDEX IF NOT EXISTS idx_learning_preferences_user ON learning_preferences(user_id);
+        CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id);
+        CREATE INDEX IF NOT EXISTS idx_notes_user ON notes(user_id);
+        CREATE INDEX IF NOT EXISTS idx_journal_user ON journal_entries(user_id);
+        CREATE INDEX IF NOT EXISTS idx_achievements_user ON achievements(user_id);
+        CREATE INDEX IF NOT EXISTS idx_lesson_progress_user ON lesson_progress(user_id);
+        CREATE INDEX IF NOT EXISTS idx_artifacts_user ON artifacts(user_id);
+        CREATE INDEX IF NOT EXISTS idx_self_checks_user ON self_checks(user_id);
+        CREATE INDEX IF NOT EXISTS idx_difficulties_user ON difficulties(user_id);
+        CREATE INDEX IF NOT EXISTS idx_entity_links_user ON entity_links(user_id);
+        CREATE INDEX IF NOT EXISTS idx_entity_tags_user ON entity_tags(user_id);
+        CREATE INDEX IF NOT EXISTS idx_profile_skill_levels_user ON profile_skill_levels(user_id);
         """
     ),
 ]

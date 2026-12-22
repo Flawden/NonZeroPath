@@ -288,10 +288,43 @@ def set_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
 
 
 def bootstrap_owner(conn: sqlite3.Connection, *, email: str, password: str, display_name: str = "Owner") -> int:
-    """Create the initial owner if no owner exists."""
+    """Create the initial owner if no owner exists and bind legacy single-user data to them."""
     existing = conn.execute("SELECT id FROM users WHERE role='owner' ORDER BY id LIMIT 1").fetchone()
     if existing is not None:
         raise AuthError("Owner уже существует.")
     user_id = create_user(conn, email=email, password=password, display_name=display_name, role="owner", is_active=True)
     set_setting(conn, "owner_user_id", str(user_id))
+    bind_legacy_data_to_owner(conn, user_id)
     return user_id
+
+
+def bind_legacy_data_to_owner(conn: sqlite3.Connection, owner_user_id: int) -> None:
+    """Attach existing single-user rows (user_id IS NULL) to owner. Idempotent."""
+    owner_id = int(owner_user_id)
+    # Personal tables with direct user ownership.
+    for table in (
+        "projects",
+        "notes",
+        "journal_entries",
+        "achievements",
+        "lesson_progress",
+        "self_checks",
+        "difficulties",
+        "artifacts",
+        "entity_links",
+    ):
+        conn.execute(f"UPDATE {table} SET user_id=? WHERE user_id IS NULL", (owner_id,))
+
+    # Singleton profile/preferences: keep row id=1 as owner profile when present.
+    conn.execute("UPDATE profiles SET user_id=? WHERE id=1 AND user_id IS NULL", (owner_id,))
+    conn.execute("UPDATE learning_preferences SET user_id=? WHERE id=1 AND user_id IS NULL", (owner_id,))
+    conn.execute("UPDATE profile_skill_levels SET user_id=? WHERE profile_id=1 AND user_id IS NULL", (owner_id,))
+
+    # Tags/links from legacy rows: assign ownership for rows still NULL.
+    conn.execute("UPDATE entity_tags SET user_id=? WHERE user_id IS NULL", (owner_id,))
+
+    # Safety: if any profile row exists without owner binding (non-id=1 legacy), bind to owner.
+    conn.execute("UPDATE profiles SET user_id=? WHERE user_id IS NULL", (owner_id,))
+    conn.execute("UPDATE learning_preferences SET user_id=? WHERE user_id IS NULL", (owner_id,))
+    conn.execute("UPDATE profile_skill_levels SET user_id=? WHERE user_id IS NULL", (owner_id,))
+
