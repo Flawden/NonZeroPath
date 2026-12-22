@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import sqlite3
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 MIGRATIONS: list[tuple[int, str]] = [
     (
@@ -370,6 +370,12 @@ MIGRATIONS: list[tuple[int, str]] = [
 
         INSERT OR IGNORE INTO app_settings(key, value) VALUES ('registration_enabled', '0');
         INSERT OR IGNORE INTO app_settings(key, value) VALUES ('course_access_default', 'all');
+        """
+    ),
+    (
+        8,
+        r"""
+        ALTER TABLE users ADD COLUMN email_verified_at TEXT;
         """
     ),
 ]

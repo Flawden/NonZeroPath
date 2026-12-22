@@ -39,6 +39,8 @@ def test_migration_v7_creates_auth_tables_and_settings(tmp_path: Path):
     settings = {r['key']: r['value'] for r in conn.execute("SELECT key,value FROM app_settings WHERE key IN ('registration_enabled','course_access_default')")}
     assert settings['registration_enabled'] == '0'
     assert settings['course_access_default'] == 'all'
+    user_cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
+    assert 'email_verified_at' in user_cols  # reserved for future email verification (not enforced in MVP)
     conn.close()
 
 
@@ -95,3 +97,46 @@ def test_create_user_duplicate_email_and_revoke_all_sessions(tmp_path: Path):
             pass
         else:
             raise AssertionError('duplicate email must fail')
+
+
+def test_manage_cli_bootstrap_and_password_reset(tmp_path: Path, monkeypatch):
+    data_dir = tmp_path / 'data'
+    monkeypatch.setenv('NZP_DATA_DIR', str(data_dir))
+    monkeypatch.setenv('NZP_HOST', '127.0.0.1')
+    monkeypatch.setenv('NZP_PORT', '8000')
+    monkeypatch.setenv('NZP_LOG_LEVEL', 'WARNING')
+    from app.config import get_settings
+    get_settings.cache_clear()
+    from app.manage import main
+
+    monkeypatch.setenv('NZP_OWNER_PW', 'owner-password-123')
+    rc = main(['bootstrap-owner', '--email', 'owner@example.com', '--display-name', 'Owner', '--password-env', 'NZP_OWNER_PW'])
+    assert rc == 0
+
+    settings = get_settings()
+    db = settings.db_path
+    assert db.exists()
+    with db_session(db) as conn:
+        row = conn.execute("SELECT id, email, role FROM users WHERE role='owner'").fetchone()
+        assert row['email'] == 'owner@example.com'
+        owner_id = int(row['id'])
+        from app.services.auth_service import create_session, get_session_user
+        token = create_session(conn, user_id=owner_id)
+        assert get_session_user(conn, token) is not None
+
+    monkeypatch.setenv('NZP_OWNER_PW2', 'new-owner-password-456')
+    rc = main(['reset-password', '--email', 'owner@example.com', '--password-env', 'NZP_OWNER_PW2'])
+    assert rc == 0
+
+    with db_session(db) as conn:
+        from app.services.auth_service import authenticate_user, get_session_user
+        assert authenticate_user(conn, email='owner@example.com', password='new-owner-password-456').id == owner_id
+        # old session revoked
+        assert get_session_user(conn, token) is None
+        # wrong password fails
+        try:
+            authenticate_user(conn, email='owner@example.com', password='owner-password-123')
+        except AuthError:
+            pass
+        else:
+            raise AssertionError('old password must fail')

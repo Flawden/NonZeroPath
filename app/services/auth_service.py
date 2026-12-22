@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 PBKDF2_ALGO = "pbkdf2_sha256"
-PBKDF2_ITERS = 390000
+PBKDF2_ITERS = 600000  # stdlib PBKDF2-HMAC-SHA256; per-user params allow future increases
 SALT_BYTES = 16
 SESSION_TOKEN_BYTES = 32
 DEFAULT_SESSION_DAYS = 30
@@ -241,6 +241,21 @@ def revoke_all_user_sessions(conn: sqlite3.Connection, user_id: int) -> None:
     conn.execute(
         "UPDATE auth_sessions SET revoked_at=datetime('now') WHERE user_id=? AND revoked_at IS NULL",
         (int(user_id),),
+    )
+
+
+def set_user_password(conn: sqlite3.Connection, *, user_id: int, password: str) -> None:
+    row = get_user_by_id(conn, user_id)
+    if row is None:
+        raise AuthError("Пользователь не найден.")
+    pwd = hash_password(password)
+    conn.execute(
+        """
+        UPDATE users
+        SET password_hash=?, password_algo=?, password_salt=?, password_iters=?, updated_at=datetime('now')
+        WHERE id=?
+        """,
+        (pwd["password_hash"], pwd["password_algo"], pwd["password_salt"], pwd["password_iters"], int(user_id)),
     )
 
 

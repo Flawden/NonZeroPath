@@ -80,7 +80,7 @@ def test_new_db_migration(tmp_path: Path):
     db = data / 'db' / 'app.db'
     (data / 'db').mkdir(parents=True)
     applied = migrate_db(db, data_dir=data, backups_dir=data/'backups')
-    assert applied == [1,2,3,4,5,6,7]
+    assert applied == [1,2,3,4,5,6,7,8]
     conn = sqlite3.connect(db)
     conn.row_factory = sqlite3.Row
     assert get_current_version(conn) == SCHEMA_VERSION
@@ -100,11 +100,11 @@ def test_upgrade_from_v1_preserves_user_data_and_creates_backup(tmp_path: Path):
     before = _snapshot_user_data(db)
 
     applied = migrate_db(db, data_dir=data, backups_dir=data/'backups')
-    assert applied == [2,3,4,5,6,7]
+    assert applied == [2,3,4,5,6,7,8]
 
     conn = sqlite3.connect(db)
     conn.row_factory = sqlite3.Row
-    assert get_current_version(conn) == 7
+    assert get_current_version(conn) == 8
     # revision/backfill preserved and set
     n = conn.execute('SELECT * FROM notes WHERE id=1').fetchone()
     j = conn.execute('SELECT * FROM journal_entries WHERE id=1').fetchone()
@@ -121,10 +121,10 @@ def test_upgrade_from_v1_preserves_user_data_and_creates_backup(tmp_path: Path):
     conn.close()
 
     # pre-migration backup created
-    backups = list((data/'backups').glob('*pre-migration-v1-to-v7*'))
+    backups = list((data/'backups').glob('*pre-migration-v1-to-v8*'))
     assert len(backups) == 1
     manifest = json.loads((backups[0] / 'backup_manifest.json').read_text(encoding='utf-8'))
-    assert manifest['label'] == 'pre-migration-v1-to-v7'
+    assert manifest['label'] == 'pre-migration-v1-to-v8'
 
 
 def test_migration_idempotent_rerun(tmp_path: Path):
@@ -317,7 +317,7 @@ os._exit(99)
     applied = migrate_db(db, data_dir=data, backups_dir=data/'backups')
     assert 2 in applied
     conn = sqlite3.connect(db)
-    assert get_current_version(conn) == 7
+    assert get_current_version(conn) == 8
     conn.close()
     after = _snapshot_user_data(db)
     assert after['notes'][0]['title'] == before['notes'][0]['title']
@@ -365,9 +365,9 @@ conn.close()
 
     # restart migration completes remaining
     applied = migrate_db(db, data_dir=data, backups_dir=data/'backups')
-    assert applied == [4,5,6,7]
+    assert applied == [4,5,6,7,8]
     conn = sqlite3.connect(db)
-    assert get_current_version(conn) == 7
+    assert get_current_version(conn) == 8
     conn.close()
 def _make_db_at_version(db_path: Path, version: int) -> None:
     # Build schema progressively by applying migrations up to target version on empty DB.
@@ -471,7 +471,7 @@ def test_migration_waits_for_storage_lock_no_concurrent_schema_change(tmp_path: 
     t.join(timeout=30)
     assert not t.is_alive()
     assert 'err' not in results
-    assert results['applied'] == [2,3,4,5,6,7]
+    assert results['applied'] == [2,3,4,5,6,7,8]
     conn = sqlite3.connect(db)
     assert get_current_version(conn) == SCHEMA_VERSION
     conn.close()
