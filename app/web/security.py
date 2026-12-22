@@ -30,12 +30,17 @@ def _allowed_hosts(request: Request) -> set[str]:
     settings = request.app.state.settings
     port = settings.port
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}", "127.0.0.1", "localhost", "::1", "[::1]"}
-    # FastAPI/Starlette TestClient default host; keep local-only stance.
+    # FastAPI/Starlette TestClient default host.
     if request.scope.get("server", (None,))[0] == "testserver":
         hosts.update({"testserver", f"testserver:{port}"})
     if settings.host in {"127.0.0.1", "localhost", "::1"}:
         hosts.add(f"{settings.host}:{port}")
         hosts.add(settings.host)
+    # Server-mode (behind NGINX): explicit allowlist only.
+    for raw in (getattr(settings, "trusted_hosts", "") or "").split(","):
+        h = raw.strip().lower()
+        if h:
+            hosts.add(h)
     return hosts
 
 

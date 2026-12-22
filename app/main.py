@@ -14,6 +14,7 @@ from app.storage.migrations import migrate_db
 from app.storage.locks import storage_lock, StorageLockedError
 from app.web.routes.health import router as health_router
 from app.web.routes.ui import router as ui_router
+from app.web.routes.auth import router as auth_router
 from fastapi.staticfiles import StaticFiles
 
 
@@ -71,21 +72,39 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def security_headers_and_csrf_cookie(request: Request, call_next):
         # Enforce host/origin for state-changing requests early.
-        from fastapi.responses import PlainTextResponse
+        from fastapi.responses import PlainTextResponse, RedirectResponse
         from starlette.exceptions import HTTPException as StarletteHTTPException
         from app.web.security import validate_request_security, ensure_csrf_token, CSRF_COOKIE
+        from app.web.auth import get_current_user, _LoginRedirect
         try:
             validate_request_security(request)
         except StarletteHTTPException as exc:
             return PlainTextResponse(str(exc.detail), status_code=exc.status_code)
         ensure_csrf_token(request)
+        # Best-effort load of current user for templates/guards.
+        try:
+            get_current_user(request)
+        except Exception:
+            request.state.current_user = None
+            request.state._current_user_loaded = True
         try:
             response = await call_next(request)
+        except _LoginRedirect as exc:
+            from urllib.parse import quote
+            url = '/auth/login?next=' + quote(exc.next_url, safe='/?=&%')
+            return RedirectResponse(url=url, status_code=303)
         except StorageLockedError as exc:
             return PlainTextResponse(str(exc), status_code=503)
         token = getattr(request.state, "new_csrf_token", None) or request.cookies.get(CSRF_COOKIE)
         if token and request.cookies.get(CSRF_COOKIE) != token:
-            response.set_cookie(CSRF_COOKIE, token, httponly=True, samesite="strict", secure=False, path="/")
+            response.set_cookie(
+                CSRF_COOKIE,
+                token,
+                httponly=True,
+                samesite="strict",
+                secure=bool(settings.cookie_secure),
+                path="/",
+            )
 
         if "text/html" in response.headers.get("content-type", ""):
             response.headers["Cache-Control"] = "no-store"
@@ -98,6 +117,7 @@ def create_app() -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "web" / "static")), name="static")
     app.include_router(health_router)
+    app.include_router(auth_router)
     app.include_router(ui_router)
     return app
 

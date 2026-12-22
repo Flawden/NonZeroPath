@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="topbar hero">
+  <div class="hero-copy">
+    <div class="hero-kicker">Владелец</div>
+    <h1>Админ-панель</h1>
+    <div class="hero-rule"></div>
+    <div class="muted">Минимальная панель владельца. Пока здесь только управление регистрацией. По умолчанию все курсы доступны всем.</div>
+  </div>
+</div>
+
+<div class="grid two">
+  <section class="card">
+    <h2>Регистрация</h2>
+    <p class="muted">Когда регистрация выключена, вход доступен только существующим пользователям.</p>
+    <p class="muted"><strong>Важно:</strong> новые пользователи могут быть созданы только после завершения полной изоляции личных данных. Сейчас флаг изоляции: <code>{{ 'готово' if isolation_ready else 'не готово' }}</code>.</p>
+    <form method="post" action="/admin/registration">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="row"><span><input type="checkbox" name="enabled" value="1" {% if registration_enabled %}checked{% endif %}> Разрешить регистрацию</span></label>
+      <div class="form-actions"><button class="btn primary" type="submit">Сохранить</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Состояние</h2>
+    <ul class="list">
+      <li>Пользователей в системе: <strong>{{ users_count }}</strong></li>
+      <li>Регистрация: <strong>{{ 'включена' if registration_enabled else 'выключена' }}</strong></li>
+      <li>Изоляция данных: <strong>{{ 'готова' if isolation_ready else 'не завершена' }}</strong></li>
+      <li>Доступ к курсам (план): <strong>по умолчанию всем доступно всё</strong></li>
+    </ul>
+    <p class="muted small">Сброс пароля (временно): операторская CLI-команда <code>python -m app.manage reset-password --email ...</code> (с отзывом сессий).</p>
+  </section>
+</div>
+{% endblock %}
