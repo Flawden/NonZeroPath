@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import sqlite3
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 8
 
 MIGRATIONS: list[tuple[int, str]] = [
     (
@@ -333,6 +333,49 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE journal_entries ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
         UPDATE notes SET revision = 1 WHERE revision = 0;
         UPDATE journal_entries SET revision = 1 WHERE revision = 0;
+        """
+    ),
+    (
+        7,
+        r"""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            password_hash TEXT NOT NULL,
+            password_algo TEXT NOT NULL DEFAULT 'pbkdf2_sha256',
+            password_salt TEXT NOT NULL,
+            password_iters INTEGER NOT NULL,
+            display_name TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            last_login_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+        CREATE INDEX IF NOT EXISTS idx_users_active ON users(is_active);
+
+        CREATE TABLE IF NOT EXISTS auth_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            token_hash TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            expires_at TEXT NOT NULL,
+            revoked_at TEXT,
+            last_seen_at TEXT,
+            user_agent TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id);
+        CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at);
+
+        INSERT OR IGNORE INTO app_settings(key, value) VALUES ('registration_enabled', '0');
+        INSERT OR IGNORE INTO app_settings(key, value) VALUES ('course_access_default', 'all');
+        """
+    ),
+    (
+        8,
+        r"""
+        ALTER TABLE users ADD COLUMN email_verified_at TEXT;
         """
     ),
 ]
