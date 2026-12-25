@@ -9,13 +9,15 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 
 from app.web.security import ensure_csrf_token, require_csrf
-from app.web.auth import require_user
+from app.web.auth import require_user, current_user_id, require_owner
 
 from app.domain.curriculum import parse_frontmatter
 from app.services.content_service import (
     asset_url,
     last_sync_status,
     review_hash,
+    review_key,
+    review_lesson_ids,
     lesson_meta,
     program_folder,
     questions_from_markdown,
@@ -38,6 +40,10 @@ def _storage_mutation(request: Request, *, timeout: float = 30.0):
 def _db_write(request: Request):
     s = request.app.state.settings
     return db_session(s.db_path, immediate=True)
+
+
+def _uid(request: Request) -> int | None:
+    return current_user_id(request)
 
 
 def _require_user_dep(request: Request):
@@ -110,11 +116,12 @@ def _progress_label(status: str | None) -> str:
     return PROGRESS_LABELS.get(status or "", status or "без статуса")
 
 
-def _progress_map(conn) -> dict[int, dict[str, Any]]:
-    return {
-        int(row["lesson_id"]): dict(row)
-        for row in conn.execute("SELECT * FROM lesson_progress").fetchall()
-    }
+def _progress_map(conn, uid: int | None = None) -> dict[int, dict[str, Any]]:
+    if uid is None:
+        rows = conn.execute("SELECT * FROM lesson_progress WHERE user_id IS NULL").fetchall()
+    else:
+        rows = conn.execute("SELECT * FROM lesson_progress WHERE user_id = ?", (uid,)).fetchall()
+    return {int(row["lesson_id"]): dict(row) for row in rows}
 
 
 def _learning_lessons(conn) -> list[Any]:
@@ -173,23 +180,24 @@ def _program_body_html(conn, settings, program_row) -> str:
 def home(request: Request):
     s = request.app.state.settings
     with db_session(s.db_path) as conn:
+        uid = _uid(request)
         stats = {
             "directions": count(conn, "directions", "status != 'archived'"),
             "programs": count(conn, "programs", "status != 'archived'"),
-            "projects_active": count(conn, "projects", "status = 'active'"),
-            "projects_total": count(conn, "projects", "status != 'archived'"),
-            "journal": count(conn, "journal_entries"),
-            "achievements": count(conn, "achievements"),
-            "notes": count(conn, "notes"),
-            "open_difficulties": count(conn, "difficulties", "status = 'open'"),
+            "projects_active": count(conn, "projects", "status = 'active'", user_id=uid),
+            "projects_total": count(conn, "projects", "status != 'archived'", user_id=uid),
+            "journal": count(conn, "journal_entries", user_id=uid),
+            "achievements": count(conn, "achievements", user_id=uid),
+            "notes": count(conn, "notes", user_id=uid),
+            "open_difficulties": count(conn, "difficulties", "status = 'open'", user_id=uid),
         }
-        active_projects = list_rows(conn, "projects", where="status IN ('active','planned')", order="updated_at DESC, id DESC", limit=5)
-        recent_journal = list_rows(conn, "journal_entries", order="entry_date DESC, id DESC", limit=5)
-        recent_achievements = list_rows(conn, "achievements", order="id DESC", limit=5)
-        open_difficulties = list_rows(conn, "difficulties", where="status = 'open'", order="id DESC", limit=5)
+        active_projects = list_rows(conn, "projects", where="status IN ('active','planned')", order="updated_at DESC, id DESC", limit=5, user_id=uid)
+        recent_journal = list_rows(conn, "journal_entries", order="entry_date DESC, id DESC", limit=5, user_id=uid)
+        recent_achievements = list_rows(conn, "achievements", order="id DESC", limit=5, user_id=uid)
+        open_difficulties = list_rows(conn, "difficulties", where="status = 'open'", order="id DESC", limit=5, user_id=uid)
         directions = list_rows(conn, "directions", where="status != 'archived'", order="sort_order, id", limit=6)
         learning_rows = _learning_lessons(conn)
-        progress = _progress_map(conn)
+        progress = _progress_map(conn, uid)
 
     def status_of(lesson) -> str:
         return str(progress.get(int(lesson["id"]), {}).get("status") or "not_started")
@@ -254,12 +262,22 @@ def home(request: Request):
 @router.get("/profile", response_class=HTMLResponse)
 def profile_page(request: Request):
     s = request.app.state.settings
+    uid = _uid(request)
     with db_session(s.db_path) as conn:
-        profile = get_row(conn, "profiles", 1) or {}
-        prefs = get_row(conn, "learning_preferences", 1) or {}
+        if uid is None:
+            profile = conn.execute("SELECT * FROM profiles WHERE user_id IS NULL ORDER BY id LIMIT 1").fetchone()
+            profile = dict(profile) if profile else {}
+            prefs = conn.execute("SELECT * FROM learning_preferences WHERE user_id IS NULL ORDER BY id LIMIT 1").fetchone()
+            prefs = dict(prefs) if prefs else {}
+            levels = {r["skill_id"]: r for r in conn.execute("SELECT * FROM profile_skill_levels WHERE user_id IS NULL").fetchall()}
+        else:
+            profile = conn.execute("SELECT * FROM profiles WHERE user_id=? ORDER BY id LIMIT 1", (uid,)).fetchone()
+            profile = dict(profile) if profile else {}
+            prefs = conn.execute("SELECT * FROM learning_preferences WHERE user_id=? ORDER BY id LIMIT 1", (uid,)).fetchone()
+            prefs = dict(prefs) if prefs else {}
+            levels = {r["skill_id"]: r for r in conn.execute("SELECT * FROM profile_skill_levels WHERE user_id=?", (uid,)).fetchall()}
         skills = list_rows(conn, "skills", order="name ASC", limit=500)
-        levels = {r["skill_id"]: r for r in conn.execute("SELECT * FROM profile_skill_levels WHERE profile_id=1").fetchall()}
-        difficulties = list_rows(conn, "difficulties", order="id DESC", limit=100)
+        difficulties = list_rows(conn, "difficulties", order="id DESC", limit=100, user_id=uid)
     return templates.TemplateResponse(request, "profile.html", _ctx(request, page_title="Профиль", profile=profile, prefs=prefs,
                                                            skills=skills, levels=levels, difficulties=difficulties))
 
@@ -273,9 +291,24 @@ def profile_save(request: Request,
                  preferred_rhythm: str = Form("")):
     s = request.app.state.settings
     name = _s(display_name, 120) or "Пользователь"
+    uid = _uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
-        conn.execute("""UPDATE profiles SET display_name=?, goals=?, interests=?, constraints_text=?, preferred_rhythm=?, updated_at=datetime('now') WHERE id=1""",
-                     (name, _s(goals, 4000), _s(interests, 4000), _s(constraints_text, 4000), _s(preferred_rhythm, 500)))
+        if uid is None:
+            row = conn.execute("SELECT id FROM profiles WHERE user_id IS NULL ORDER BY id LIMIT 1").fetchone()
+            if row:
+                conn.execute("""UPDATE profiles SET display_name=?, goals=?, interests=?, constraints_text=?, preferred_rhythm=?, updated_at=datetime('now') WHERE id=? AND user_id IS NULL""",
+                             (name, _s(goals, 4000), _s(interests, 4000), _s(constraints_text, 4000), _s(preferred_rhythm, 500), int(row['id'])))
+            else:
+                conn.execute("""INSERT INTO profiles(user_id, display_name, goals, interests, constraints_text, preferred_rhythm) VALUES (NULL,?,?,?,?,?)""",
+                             (name, _s(goals, 4000), _s(interests, 4000), _s(constraints_text, 4000), _s(preferred_rhythm, 500)))
+        else:
+            row = conn.execute("SELECT id FROM profiles WHERE user_id=? ORDER BY id LIMIT 1", (uid,)).fetchone()
+            if row:
+                conn.execute("""UPDATE profiles SET display_name=?, goals=?, interests=?, constraints_text=?, preferred_rhythm=?, updated_at=datetime('now') WHERE id=? AND user_id=?""",
+                             (name, _s(goals, 4000), _s(interests, 4000), _s(constraints_text, 4000), _s(preferred_rhythm, 500), int(row['id']), uid))
+            else:
+                conn.execute("""INSERT INTO profiles(user_id, display_name, goals, interests, constraints_text, preferred_rhythm) VALUES (?,?,?,?,?,?)""",
+                             (uid, name, _s(goals, 4000), _s(interests, 4000), _s(constraints_text, 4000), _s(preferred_rhythm, 500)))
     return _redirect("/profile?saved=1")
 
 
@@ -289,10 +322,25 @@ def profile_preferences(request: Request,
                         notes: str = Form("")):
     s = request.app.state.settings
     def b(v): return 1 if v in ("1","on","true","yes") else 0
+    uid = _uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
-        conn.execute("""UPDATE learning_preferences SET prefers_small_steps=?, prefers_practice_first=?, prefers_theory_first=?,
-                        prefers_visual=?, prefers_checklists=?, notes=?, updated_at=datetime('now') WHERE id=1""",
-                     (b(prefers_small_steps), b(prefers_practice_first), b(prefers_theory_first), b(prefers_visual), b(prefers_checklists), _s(notes, 4000)))
+        vals = (b(prefers_small_steps), b(prefers_practice_first), b(prefers_theory_first), b(prefers_visual), b(prefers_checklists), _s(notes, 4000))
+        if uid is None:
+            row = conn.execute("SELECT id FROM learning_preferences WHERE user_id IS NULL ORDER BY id LIMIT 1").fetchone()
+            if row:
+                conn.execute("""UPDATE learning_preferences SET prefers_small_steps=?, prefers_practice_first=?, prefers_theory_first=?,
+                             prefers_visual=?, prefers_checklists=?, notes=?, updated_at=datetime('now') WHERE id=? AND user_id IS NULL""", (*vals, int(row['id'])))
+            else:
+                conn.execute("""INSERT INTO learning_preferences(user_id, prefers_small_steps, prefers_practice_first, prefers_theory_first, prefers_visual, prefers_checklists, notes)
+                             VALUES (NULL,?,?,?,?,?,?)""", vals)
+        else:
+            row = conn.execute("SELECT id FROM learning_preferences WHERE user_id=? ORDER BY id LIMIT 1", (uid,)).fetchone()
+            if row:
+                conn.execute("""UPDATE learning_preferences SET prefers_small_steps=?, prefers_practice_first=?, prefers_theory_first=?,
+                             prefers_visual=?, prefers_checklists=?, notes=?, updated_at=datetime('now') WHERE id=? AND user_id=?""", (*vals, int(row['id']), uid))
+            else:
+                conn.execute("""INSERT INTO learning_preferences(user_id, prefers_small_steps, prefers_practice_first, prefers_theory_first, prefers_visual, prefers_checklists, notes)
+                             VALUES (?,?,?,?,?,?,?)""", (uid, *vals))
     return _redirect("/profile?saved=1")
 
 
@@ -303,6 +351,7 @@ def skill_add(request: Request, name: str = Form(""), description: str = Form(""
     if not name:
         return _redirect("/profile?error=skill_name")
     lvl = max(0, min(5, int(_opt_int(level) or 0)))
+    uid = _uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
         cur = conn.execute("INSERT OR IGNORE INTO skills(name, description) VALUES (?,?)", (name, _s(description, 1000)))
         if cur.lastrowid:
@@ -310,8 +359,29 @@ def skill_add(request: Request, name: str = Form(""), description: str = Form(""
         else:
             row = conn.execute("SELECT id FROM skills WHERE name=?", (name,)).fetchone()
             skill_id = int(row["id"])
-        conn.execute("""INSERT INTO profile_skill_levels(profile_id, skill_id, level, updated_at) VALUES (1,?,?,datetime('now'))
-                        ON CONFLICT(profile_id, skill_id) DO UPDATE SET level=excluded.level, updated_at=datetime('now')""", (skill_id, lvl))
+        if uid is None:
+            prow = conn.execute("SELECT id FROM profiles WHERE user_id IS NULL ORDER BY id LIMIT 1").fetchone()
+            if prow:
+                profile_id = int(prow['id'])
+            else:
+                curp = conn.execute("INSERT INTO profiles(user_id, display_name) VALUES (NULL, ?)", ('Личный профиль',))
+                profile_id = int(curp.lastrowid)
+            row = conn.execute("SELECT id FROM profile_skill_levels WHERE profile_id=? AND skill_id=? AND user_id IS NULL", (profile_id, skill_id)).fetchone()
+        else:
+            prow = conn.execute("SELECT id FROM profiles WHERE user_id=? ORDER BY id LIMIT 1", (uid,)).fetchone()
+            if prow:
+                profile_id = int(prow['id'])
+            else:
+                curp = conn.execute("INSERT INTO profiles(user_id, display_name) VALUES (?,?)", (uid, 'Личный профиль'))
+                profile_id = int(curp.lastrowid)
+            row = conn.execute("SELECT id FROM profile_skill_levels WHERE profile_id=? AND skill_id=? AND user_id=?", (profile_id, skill_id, uid)).fetchone()
+        if row:
+            if uid is None:
+                conn.execute("UPDATE profile_skill_levels SET level=?, updated_at=datetime('now') WHERE id=? AND user_id IS NULL", (lvl, int(row['id'])))
+            else:
+                conn.execute("UPDATE profile_skill_levels SET level=?, updated_at=datetime('now') WHERE id=? AND user_id=?", (lvl, int(row['id']), uid))
+        else:
+            conn.execute("INSERT INTO profile_skill_levels(profile_id, skill_id, level, updated_at, user_id) VALUES (?,?,?,datetime('now'),?)", (profile_id, skill_id, lvl, uid))
     return _redirect("/profile?saved=1")
 
 
@@ -319,10 +389,32 @@ def skill_add(request: Request, name: str = Form(""), description: str = Form(""
 def skill_level(request: Request, skill_id: int, level: str = Form("0"), evidence_note: str = Form("")):
     s = request.app.state.settings
     lvl = max(0, min(5, int(_opt_int(level) or 0)))
+    uid = _uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
-        conn.execute("""INSERT INTO profile_skill_levels(profile_id, skill_id, level, evidence_note, updated_at) VALUES (1,?,?,?,datetime('now'))
-                        ON CONFLICT(profile_id, skill_id) DO UPDATE SET level=excluded.level, evidence_note=excluded.evidence_note, updated_at=datetime('now')""",
-                     (skill_id, lvl, _s(evidence_note, 1000)))
+        if uid is None:
+            prow = conn.execute("SELECT id FROM profiles WHERE user_id IS NULL ORDER BY id LIMIT 1").fetchone()
+            if prow:
+                profile_id = int(prow['id'])
+            else:
+                curp = conn.execute("INSERT INTO profiles(user_id, display_name) VALUES (NULL, ?)", ('Личный профиль',))
+                profile_id = int(curp.lastrowid)
+            row = conn.execute("SELECT id FROM profile_skill_levels WHERE profile_id=? AND skill_id=? AND user_id IS NULL", (profile_id, skill_id)).fetchone()
+        else:
+            prow = conn.execute("SELECT id FROM profiles WHERE user_id=? ORDER BY id LIMIT 1", (uid,)).fetchone()
+            if prow:
+                profile_id = int(prow['id'])
+            else:
+                curp = conn.execute("INSERT INTO profiles(user_id, display_name) VALUES (?,?)", (uid, 'Личный профиль'))
+                profile_id = int(curp.lastrowid)
+            row = conn.execute("SELECT id FROM profile_skill_levels WHERE profile_id=? AND skill_id=? AND user_id=?", (profile_id, skill_id, uid)).fetchone()
+        note = _s(evidence_note, 1000)
+        if row:
+            if uid is None:
+                conn.execute("UPDATE profile_skill_levels SET level=?, evidence_note=?, updated_at=datetime('now') WHERE id=? AND user_id IS NULL", (lvl, note, int(row['id'])))
+            else:
+                conn.execute("UPDATE profile_skill_levels SET level=?, evidence_note=?, updated_at=datetime('now') WHERE id=? AND user_id=?", (lvl, note, int(row['id']), uid))
+        else:
+            conn.execute("INSERT INTO profile_skill_levels(profile_id, skill_id, level, evidence_note, updated_at, user_id) VALUES (?,?,?,?,datetime('now'),?)", (profile_id, skill_id, lvl, note, uid))
     return _redirect("/profile?saved=1")
 
 
@@ -334,16 +426,21 @@ def difficulty_add(request: Request, description: str = Form(""), context_type: 
         return _redirect("/profile?error=difficulty")
     ctx = _s(context_type, 50) or "general"
     if ctx not in {"general","lesson","project","skill"}: ctx = "general"
+    uid = _uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
-        conn.execute("INSERT INTO difficulties(context_type, description, impact, status) VALUES (?,?,?, 'open')", (ctx, desc, _s(impact, 1000)))
+        conn.execute("INSERT INTO difficulties(user_id, context_type, description, impact, status) VALUES (?,?,?,?, 'open')", (uid, ctx, desc, _s(impact, 1000)))
     return _redirect("/profile?saved=1")
 
 
 @router.post("/profile/difficulties/{row_id}/resolve")
 def difficulty_resolve(request: Request, row_id: int):
     s = request.app.state.settings
+    uid = _uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
-        conn.execute("UPDATE difficulties SET status='resolved', resolved_at=datetime('now') WHERE id=?", (row_id,))
+        if uid is None:
+            conn.execute("UPDATE difficulties SET status='resolved', resolved_at=datetime('now') WHERE id=? AND user_id IS NULL", (row_id,))
+        else:
+            conn.execute("UPDATE difficulties SET status='resolved', resolved_at=datetime('now') WHERE id=? AND user_id=?", (row_id, uid))
     return _redirect("/profile?saved=1")
 
 
@@ -351,16 +448,17 @@ def difficulty_resolve(request: Request, row_id: int):
 @router.get("/academy", response_class=HTMLResponse)
 def academy(request: Request):
     s = request.app.state.settings
+    uid = _uid(request)
     with db_session(s.db_path) as conn:
         directions = list_rows(conn, "directions", order="sort_order, id", limit=500)
         programs = list_rows(conn, "programs", order="sort_order, id", limit=500)
         modules = list_rows(conn, "modules", order="program_id DESC, position ASC, id DESC", limit=1000)
         lessons = list_rows(conn, "lessons", order="module_id DESC, position ASC, id DESC", limit=1000)
-        projects = list_rows(conn, "projects", order="title ASC", limit=500)
+        projects = list_rows(conn, "projects", order="title ASC", limit=500, user_id=uid)
         learning_rows = _learning_lessons(conn)
-        progress = _progress_map(conn)
+        progress = _progress_map(conn, uid)
         inactive_lessons = [dict(r) for r in conn.execute("SELECT id,title FROM lessons WHERE source='markdown' AND content_active=0 ORDER BY id")]
-        review_lessons = {int(r[0].removeprefix("content.review.")) for r in conn.execute("SELECT key FROM app_settings WHERE key LIKE 'content.review.%'") if r[0].removeprefix("content.review.").isdigit()}
+        review_lessons = review_lesson_ids(conn, uid)
 
     prog_by_dir = {}
     for p in programs: prog_by_dir.setdefault(p.get('direction_id'), []).append(p)
@@ -438,9 +536,10 @@ def academy_direction(request: Request, direction_key: str):
             ), status_code=404)
 
         programs = list_rows(conn, "programs", order="sort_order, id", limit=500)
+        uid = _uid(request)
         learning_rows = _learning_lessons(conn)
-        progress = _progress_map(conn)
-        review_lessons = {int(r[0].removeprefix("content.review.")) for r in conn.execute("SELECT key FROM app_settings WHERE key LIKE 'content.review.%'") if r[0].removeprefix("content.review.").isdigit()}
+        progress = _progress_map(conn, uid)
+        review_lessons = review_lesson_ids(conn, uid)
 
     learning_programs = _academy_learning_programs(programs, learning_rows, progress, review_lessons, direction_id=int(direction["id"]))
     return templates.TemplateResponse(request, "academy_direction.html", _ctx(
@@ -550,10 +649,11 @@ def lesson_archive(request: Request, row_id:int):
 @router.get("/academy/lessons/{row_id}/edit", response_class=HTMLResponse)
 def lesson_edit(request: Request, row_id:int):
     s=request.app.state.settings
+    uid=_uid(request)
     with db_session(s.db_path) as conn:
         lesson=get_row(conn, "lessons", row_id)
         modules=list_rows(conn, "modules", order="id DESC", limit=1000)
-        checks=list_rows(conn, "self_checks", where="lesson_id=?", params=(row_id,), order="id DESC", limit=100)
+        checks=list_rows(conn, "self_checks", where="lesson_id=?", params=(row_id,), order="id DESC", limit=100, user_id=uid)
         skills=list_rows(conn, "skills", order="name ASC", limit=500)
     if not lesson: return _redirect("/academy?error=not_found")
     if lesson.get("source") == "markdown": return _redirect(f"/academy/lessons/{row_id}")
@@ -563,12 +663,13 @@ def lesson_edit(request: Request, row_id:int):
 @router.post("/academy/lessons/{row_id}/self-check")
 def lesson_self_check(request: Request, row_id:int, question:str=Form(""), answer:str=Form(""), result:str=Form("unknown"), notes:str=Form(""), skill_id:str=Form("")):
     s=request.app.state.settings
+    uid=_uid(request)
     q=_s(question,2000)
     if not q: return _redirect(f"/academy/lessons/{row_id}?error=check")
     res = result if result in RESULTS else "unknown"
     with _storage_mutation(request), _db_write(request) as conn:
-        conn.execute("INSERT INTO self_checks(skill_id, lesson_id, question, answer, result, notes) VALUES (?,?,?,?,?,?)",
-                     (_opt_int(skill_id), row_id, q, _s(answer,4000), res, _s(notes,4000)))
+        conn.execute("INSERT INTO self_checks(user_id, skill_id, lesson_id, question, answer, result, notes) VALUES (?,?,?,?,?,?,?)",
+                     (uid, _opt_int(skill_id), row_id, q, _s(answer,4000), res, _s(notes,4000)))
     return _redirect(f"/academy/lessons/{row_id}?saved=1")
 
 
@@ -605,9 +706,10 @@ def program_page(request: Request, external_id: str):
                 where=f"module_id IN ({placeholders}) AND content_active=1",
                 params=tuple(module_ids), order="position, id", limit=1000,
             )
-        progress = _progress_map(conn)
+        uid = _uid(request)
+        progress = _progress_map(conn, uid)
         body_html = _program_body_html(conn, s, program)
-        review_ids = {l["id"] for l in lessons if review_hash(conn, l["id"])}
+        review_ids = review_lesson_ids(conn, uid)
 
     by_module: dict[int, list[dict[str, Any]]] = {}
     for lesson in lessons:
@@ -632,9 +734,10 @@ def program_page(request: Request, external_id: str):
 @router.get("/academy/experiments", response_class=HTMLResponse)
 def experiments_page(request: Request):
     s = request.app.state.settings
+    uid = _uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
         rows = _learning_lessons(conn)
-        progress = _progress_map(conn)
+        progress = _progress_map(conn, uid)
     items = [r for r in rows if r["lesson_type"] in {"practice", "experiment"}]
     focus = _s(request.query_params.get("focus"), 120)
     return templates.TemplateResponse(request, "experiments.html", _ctx(
@@ -675,6 +778,7 @@ def content_asset(request: Request, folder: str, asset_path: str):
 @router.get("/academy/lessons/{row_id}", response_class=HTMLResponse)
 def lesson_page(request: Request, row_id: int):
     s = request.app.state.settings
+    uid = _uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
         row = conn.execute(
             """
@@ -691,12 +795,19 @@ def lesson_page(request: Request, row_id: int):
         if row is None:
             return _redirect("/academy?error=not_found")
         lesson = dict(row)
-        conn.execute("INSERT OR IGNORE INTO lesson_progress(lesson_id, status) VALUES (?, 'not_started')", (row_id,))
-        conn.execute("UPDATE lesson_progress SET last_viewed_at = datetime('now') WHERE lesson_id = ?", (row_id,))
-        progress_row = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id = ?", (row_id,)).fetchone()
+        if uid is None:
+            conn.execute("INSERT OR IGNORE INTO lesson_progress(lesson_id, user_id, status) VALUES (?, NULL, 'not_started')", (row_id,))
+            conn.execute("UPDATE lesson_progress SET last_viewed_at = datetime('now') WHERE lesson_id = ? AND user_id IS NULL", (row_id,))
+            progress_row = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id = ? AND user_id IS NULL", (row_id,)).fetchone()
+        else:
+            existing = conn.execute("SELECT lesson_id FROM lesson_progress WHERE lesson_id=? AND user_id=?", (row_id, uid)).fetchone()
+            if not existing:
+                conn.execute("INSERT INTO lesson_progress(lesson_id, user_id, status) VALUES (?, ?, 'not_started')", (row_id, uid))
+            conn.execute("UPDATE lesson_progress SET last_viewed_at = datetime('now') WHERE lesson_id = ? AND user_id = ?", (row_id, uid))
+            progress_row = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id = ? AND user_id = ?", (row_id, uid)).fetchone()
         progress = dict(progress_row) if progress_row else {}
 
-        pending_review = review_hash(conn, row_id)
+        pending_review = review_hash(conn, row_id, user_id=uid)
         meta = lesson_meta(lesson)
         links = meta.get("links") if isinstance(meta.get("links"), dict) else {}
         difficulty = meta.get("difficulty") if isinstance(meta.get("difficulty"), dict) else {}
@@ -719,10 +830,10 @@ def lesson_page(request: Request, row_id: int):
 
         prerequisites = resolve_refs(meta.get("prerequisites"))
         next_steps = resolve_refs(meta.get("next_steps"))
-        notes = list_rows(conn, "notes", where="lesson_id=?", params=(row_id,), order="updated_at DESC, id DESC", limit=100)
-        checks = list_rows(conn, "self_checks", where="lesson_id=?", params=(row_id,), order="id DESC", limit=100)
-        achievements = list_rows(conn, "achievements", where="lesson_id=?", params=(row_id,), order="id DESC", limit=100)
-        projects = list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=300)
+        notes = list_rows(conn, "notes", where="lesson_id=?", params=(row_id,), order="updated_at DESC, id DESC", limit=100, user_id=uid)
+        checks = list_rows(conn, "self_checks", where="lesson_id=?", params=(row_id,), order="id DESC", limit=100, user_id=uid)
+        achievements = list_rows(conn, "achievements", where="lesson_id=?", params=(row_id,), order="id DESC", limit=100, user_id=uid)
+        projects = list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=300, user_id=uid)
         skills = list_rows(conn, "skills", order="name ASC", limit=300)
 
     body = lesson.get("body_markdown") or ""
@@ -747,10 +858,11 @@ def acknowledge_lesson_update(request: Request, row_id: int, content_hash: str =
     with _storage_mutation(request), _db_write(request) as conn:
         assert_not_recovery_blocked(request.app.state.settings.data_dir)
         lesson = get_row(conn, "lessons", row_id)
-        current = review_hash(conn, row_id)
+        uid = _uid(request)
+        current = review_hash(conn, row_id, user_id=uid)
         if not lesson or not current or content_hash != current or lesson.get("content_hash") != current:
             raise HTTPException(409, "Материал изменился. Откройте актуальную версию.")
-        conn.execute("DELETE FROM app_settings WHERE key=?", (f"content.review.{row_id}",))
+        conn.execute("DELETE FROM app_settings WHERE key=?", (review_key(row_id, uid),))
     return _redirect(f"/academy/lessons/{row_id}?saved=1")
 
 
@@ -768,13 +880,20 @@ def lesson_progress_action(
     if action not in allowed:
         return _redirect(f"/academy/lessons/{row_id}?error=action")
     now = datetime.now().isoformat(timespec="seconds")
+    uid = _uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
         lesson = get_row(conn, "lessons", row_id)
         if lesson is None:
             return _redirect("/academy?error=not_found")
         meta = lesson_meta(lesson)
-        conn.execute("INSERT OR IGNORE INTO lesson_progress(lesson_id, status) VALUES (?, 'not_started')", (row_id,))
-        current = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id=?", (row_id,)).fetchone()
+        if uid is None:
+            conn.execute("INSERT OR IGNORE INTO lesson_progress(lesson_id, user_id, status) VALUES (?, NULL, 'not_started')", (row_id,))
+            current = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id=? AND user_id IS NULL", (row_id,)).fetchone()
+        else:
+            existing = conn.execute("SELECT lesson_id FROM lesson_progress WHERE lesson_id=? AND user_id=?", (row_id, uid)).fetchone()
+            if not existing:
+                conn.execute("INSERT INTO lesson_progress(lesson_id, user_id, status) VALUES (?, ?, 'not_started')", (row_id, uid))
+            current = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id=? AND user_id=?", (row_id, uid)).fetchone()
         values: dict[str, Any] = {"updated_at": now, "last_viewed_at": now}
         addition = ""
 
@@ -815,10 +934,10 @@ def lesson_progress_action(
         if addition:
             values["user_notes"] = _append_user_note(current["user_notes"], f"{now}: {addition}")
         assignments = ", ".join(f"{key} = ?" for key in values)
-        conn.execute(
-            f"UPDATE lesson_progress SET {assignments} WHERE lesson_id = ?",
-            [*values.values(), row_id],
-        )
+        if uid is None:
+            conn.execute(f"UPDATE lesson_progress SET {assignments} WHERE lesson_id = ? AND user_id IS NULL", [*values.values(), row_id])
+        else:
+            conn.execute(f"UPDATE lesson_progress SET {assignments} WHERE lesson_id = ? AND user_id = ?", [*values.values(), row_id, uid])
     return _redirect(f"/academy/lessons/{row_id}?saved=1")
 
 
@@ -831,43 +950,65 @@ def lesson_task_result(
     notes: str = Form(""),
 ):
     s = request.app.state.settings
+    uid = _uid(request)
     res = result if result in RESULTS else "unknown"
     answer = _s(response_text, 4000)
     note = _s(notes, 2000)
     now = datetime.now().isoformat(timespec="seconds")
     with _storage_mutation(request), _db_write(request) as conn:
+        lesson = get_row(conn, "lessons", row_id)
+        if lesson is None:
+            return _redirect("/academy?error=not_found")
         conn.execute(
-            """INSERT INTO self_checks(skill_id, lesson_id, question, answer, result, notes)
-               VALUES (NULL, ?, ?, ?, ?, ?)""",
-            (row_id, "Результат практического задания", answer, res, note),
+            """INSERT INTO self_checks(user_id, skill_id, lesson_id, question, answer, result, notes)
+               VALUES (?, NULL, ?, ?, ?, ?, ?)""",
+            (uid, row_id, "Результат практического задания", answer, res, note),
         )
-        conn.execute("INSERT OR IGNORE INTO lesson_progress(lesson_id, status) VALUES (?, 'not_started')", (row_id,))
-        current = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id=?", (row_id,)).fetchone()
+        if uid is None:
+            conn.execute("INSERT OR IGNORE INTO lesson_progress(lesson_id, user_id, status) VALUES (?, NULL, 'not_started')", (row_id,))
+            current = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id=? AND user_id IS NULL", (row_id,)).fetchone()
+        else:
+            existing = conn.execute("SELECT lesson_id FROM lesson_progress WHERE lesson_id=? AND user_id=?", (row_id, uid)).fetchone()
+            if not existing:
+                conn.execute("INSERT INTO lesson_progress(lesson_id, user_id, status) VALUES (?, ?, 'not_started')", (row_id, uid))
+            current = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id=? AND user_id=?", (row_id, uid)).fetchone()
         status = "completed" if res == "pass" else "needs_review"
-        conn.execute(
-            """UPDATE lesson_progress SET status=?, completed_at=?, updated_at=datetime('now'), user_notes=?
-               WHERE lesson_id=?""",
-            (status, now if res == "pass" else None,
-             _append_user_note(current["user_notes"], f"{now}: результат задания — {res}"), row_id),
-        )
+        user_notes = _append_user_note(current["user_notes"] if current else "", f"{now}: результат задания - {res}")
+        if uid is None:
+            conn.execute(
+                """UPDATE lesson_progress SET status=?, completed_at=?, updated_at=datetime('now'), user_notes=?
+                   WHERE lesson_id=? AND user_id IS NULL""",
+                (status, now if res == "pass" else None, user_notes, row_id),
+            )
+        else:
+            conn.execute(
+                """UPDATE lesson_progress SET status=?, completed_at=?, updated_at=datetime('now'), user_notes=?
+                   WHERE lesson_id=? AND user_id=?""",
+                (status, now if res == "pass" else None, user_notes, row_id, uid),
+            )
     return _redirect(f"/academy/lessons/{row_id}?saved=1")
 
 
 @router.post("/academy/lessons/{row_id}/note")
 def lesson_note(request: Request, row_id: int, title: str = Form(""), body_markdown: str = Form(""), project_id: str = Form("")):
     s = request.app.state.settings
-    title = _s(title, 200) or "Мысль по уроку"
+    uid = _uid(request)
+    title = _s(title, 200) or "Заметка по уроку"
     body = _s(body_markdown, 50000)
     if not body:
         return _redirect(f"/academy/lessons/{row_id}?error=note")
+    pid = _opt_int(project_id)
+    if pid is not None:
+        with db_session(s.db_path) as conn:
+            if not get_row(conn, "projects", pid, user_id=uid):
+                return _redirect(f"/academy/lessons/{row_id}?error=project_not_found")
     with storage_lock(s.data_dir):
         create_note_consistent(
             db_path=s.db_path, data_dir=s.data_dir, notes_dir=s.notes_dir,
             title=title, body_markdown=body, source="lesson",
-            lesson_id=row_id, project_id=_opt_int(project_id),
+            lesson_id=row_id, project_id=pid, user_id=uid,
         )
     return _redirect(f"/academy/lessons/{row_id}?saved=1")
-
 
 @router.post("/academy/lessons/{row_id}/achievement")
 def lesson_achievement(
@@ -878,15 +1019,22 @@ def lesson_achievement(
     project_id: str = Form(""),
 ):
     s = request.app.state.settings
+    uid = _uid(request)
     title = _s(title, 200)
     fact = _s(fact, 4000)
     if not title or not fact:
         return _redirect(f"/academy/lessons/{row_id}?error=achievement")
+    pid = _opt_int(project_id)
     with _storage_mutation(request), _db_write(request) as conn:
+        lesson = get_row(conn, "lessons", row_id)
+        if lesson is None:
+            return _redirect("/academy?error=not_found")
+        if pid is not None and not get_row(conn, "projects", pid, user_id=uid):
+            return _redirect(f"/academy/lessons/{row_id}?error=project_not_found")
         conn.execute(
-            """INSERT INTO achievements(title, fact, status, achieved_at, project_id, lesson_id)
-               VALUES (?, ?, 'confirmed', date('now'), ?, ?)""",
-            (title, fact, _opt_int(project_id), row_id),
+            """INSERT INTO achievements(user_id, title, fact, status, achieved_at, project_id, lesson_id)
+               VALUES (?, ?, ?, 'confirmed', date('now'), ?, ?)""",
+            (uid, title, fact, pid, row_id),
         )
     return _redirect(f"/academy/lessons/{row_id}?saved=1")
 
@@ -894,15 +1042,20 @@ def lesson_achievement(
 @router.post("/academy/lessons/{row_id}/project")
 def lesson_project(request: Request, row_id: int, title: str = Form(""), goal: str = Form("")):
     s = request.app.state.settings
+    uid = _uid(request)
     title = _s(title, 200)
-    goal = _s(goal, 4000)
     if not title:
         return _redirect(f"/academy/lessons/{row_id}?error=project")
     with _storage_mutation(request), _db_write(request) as conn:
-        conn.execute(
-            "INSERT INTO projects(title, goal, status) VALUES (?, ?, 'active')",
-            (title, goal),
-        )
+        lesson = get_row(conn, "lessons", row_id)
+        if lesson is None:
+            raise HTTPException(status_code=404, detail="Урок не найден")
+        insert_row(conn, "projects", {
+            "title": title,
+            "goal": _s(goal, 4000),
+            "hypothesis": "",
+            "status": "active",
+        }, user_id=uid)
     return _redirect(f"/academy/lessons/{row_id}?saved=1")
 
 
@@ -910,50 +1063,67 @@ def lesson_project(request: Request, row_id: int, title: str = Form(""), goal: s
 @router.get("/lab", response_class=HTMLResponse)
 def lab(request: Request):
     s=request.app.state.settings
+    uid=_uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
-        projects=list_rows(conn, "projects", order="updated_at DESC, id DESC", limit=500)
-        notes=list_rows(conn, "notes", order="updated_at DESC, id DESC", limit=100)
+        projects=list_rows(conn, "projects", order="updated_at DESC, id DESC", limit=500, user_id=uid)
+        notes=list_rows(conn, "notes", order="updated_at DESC, id DESC", limit=100, user_id=uid)
         lessons=list_rows(conn, "lessons", order="id DESC", limit=500)
     return templates.TemplateResponse(request, "lab.html", _ctx(request, page_title="Лаборатория", projects=projects, notes=notes, lessons=lessons))
 
 
 @router.post("/lab/projects/save")
 def project_save(request: Request, id:str=Form(""), title:str=Form(""), goal:str=Form(""), hypothesis:str=Form(""), status:str=Form("planned")):
-    s=request.app.state.settings; title=_s(title,200)
+    s=request.app.state.settings; uid=_uid(request); title=_s(title,200)
     if not title: return _redirect("/lab?error=project")
     data={"title":title, "goal":_s(goal,4000), "hypothesis":_s(hypothesis,4000), "status": status if status in STATUSES else "planned"}
     with _storage_mutation(request), _db_write(request) as conn:
-        if _s(id): update_row(conn, "projects", int(id), data)
-        else: insert_row(conn, "projects", data)
+        if _s(id):
+            if not get_row(conn, "projects", int(id), user_id=uid):
+                return _redirect("/lab?error=not_found")
+            update_row(conn, "projects", int(id), data, user_id=uid)
+        else:
+            insert_row(conn, "projects", data, user_id=uid)
     return _redirect("/lab?saved=1")
 
 
 @router.post("/lab/projects/{row_id}/archive")
 def project_archive(request: Request, row_id:int):
     s=request.app.state.settings
-    with _storage_mutation(request), _db_write(request) as conn: conn.execute("UPDATE projects SET status='archived', updated_at=datetime('now') WHERE id=?", (row_id,))
+    uid=_uid(request)
+    with _storage_mutation(request), _db_write(request) as conn:
+        if uid is None:
+            res = conn.execute("UPDATE projects SET status='archived', updated_at=datetime('now') WHERE id=? AND user_id IS NULL", (row_id,))
+        else:
+            res = conn.execute("UPDATE projects SET status='archived', updated_at=datetime('now') WHERE id=? AND user_id=?", (row_id, uid))
+        if res.rowcount == 0:
+            return _redirect("/lab?error=not_found")
     return _redirect("/lab?saved=1")
 
 
 @router.get("/lab/projects/{row_id}/edit", response_class=HTMLResponse)
 def project_edit(request: Request, row_id:int):
     s=request.app.state.settings
+    uid=_uid(request)
     with db_session(s.db_path) as conn:
-        project=get_row(conn,"projects",row_id)
-        notes=list_rows(conn,"notes", where="project_id=?", params=(row_id,), order="updated_at DESC, id DESC", limit=200)
-        achievements=list_rows(conn,"achievements", where="project_id=?", params=(row_id,), order="id DESC", limit=200)
-        checks=list_rows(conn,"self_checks", where="project_id=?", params=(row_id,), order="id DESC", limit=100)
+        project=get_row(conn,"projects",row_id, user_id=uid)
+        if not project: return _redirect("/lab?error=not_found")
+        notes=list_rows(conn,"notes", where="project_id=?", params=(row_id,), order="updated_at DESC, id DESC", limit=200, user_id=uid)
+        achievements=list_rows(conn,"achievements", where="project_id=?", params=(row_id,), order="id DESC", limit=200, user_id=uid)
+        checks=list_rows(conn,"self_checks", where="project_id=?", params=(row_id,), order="id DESC", limit=100, user_id=uid)
         skills=list_rows(conn,"skills", order="name ASC", limit=500)
-    if not project: return _redirect("/lab?error=not_found")
     return templates.TemplateResponse(request, "project_edit.html", _ctx(request, page_title="Проект", project=project, notes=notes, achievements=achievements, checks=checks, skills=skills))
 
 
 @router.post("/lab/projects/{row_id}/note")
 def project_note(request: Request, row_id:int, title:str=Form(""), body_markdown:str=Form("")):
     s=request.app.state.settings
+    uid=_uid(request)
     title=_s(title,200) or "Заметка по проекту"; body=_s(body_markdown,20000)
     if not body and not title: return _redirect(f"/lab/projects/{row_id}/edit?error=note")
-    create_note_consistent(db_path=s.db_path, data_dir=s.data_dir, notes_dir=s.notes_dir, title=title, body_markdown=body, source="project", project_id=row_id)
+    with db_session(s.db_path) as conn:
+        if not get_row(conn, "projects", row_id, user_id=uid):
+            return _redirect("/lab?error=not_found")
+    create_note_consistent(db_path=s.db_path, data_dir=s.data_dir, notes_dir=s.notes_dir, title=title, body_markdown=body, source="project", project_id=row_id, user_id=uid)
     return _redirect(f"/lab/projects/{row_id}/edit?saved=1")
 
 
@@ -966,8 +1136,9 @@ def _safe_back_url(url: str, fallback: str) -> str:
 
 def _note_conflict_response(request: Request, *, note_row, submitted_title: str, submitted_body: str, expected_revision, back_url: str):
     s=request.app.state.settings
+    uid=_uid(request)
     with db_session(s.db_path) as conn:
-        current = conn.execute("SELECT * FROM notes WHERE id=?", (int(note_row["id"]),)).fetchone()
+        current = get_row(conn, "notes", int(note_row["id"]), user_id=uid)
     if not current:
         return _redirect("/lab?error=not_found")
     safe_back = _safe_back_url(back_url, f"/lab/projects/{int(current['project_id'])}/edit" if current['project_id'] else "/lab")
@@ -985,29 +1156,37 @@ def _note_conflict_response(request: Request, *, note_row, submitted_title: str,
 @router.get("/lab/notes/{row_id}/edit", response_class=HTMLResponse)
 def note_edit(request: Request, row_id: int):
     s=request.app.state.settings
+    uid=_uid(request)
     with db_session(s.db_path) as conn:
-        note=get_row(conn,"notes",row_id)
+        note=get_row(conn,"notes",row_id, user_id=uid)
     if not note: raise HTTPException(404, 'Заметка не найдена')
     return templates.TemplateResponse(request, "note_edit.html", _ctx(request,page_title="Заметка",note=note))
-
-
+    s=request.app.state.settings
 @router.post("/lab/notes/{row_id}/save")
 def note_save(request: Request, row_id:int, title:str=Form(""), body_markdown:str=Form(""), expected_revision:str=Form(""), back_url:str=Form("")):
     s=request.app.state.settings
+    uid=_uid(request)
     title=_s(title,200) or "Заметка"; body=_s(body_markdown,50000)
     back_url = _s(back_url, 300) or ""
     with db_session(s.db_path) as conn:
-        note_row = conn.execute("SELECT * FROM notes WHERE id=?", (row_id,)).fetchone()
+        note_row = get_row(conn, "notes", row_id, user_id=uid)
     if not note_row:
         return _redirect("/lab?error=not_found")
     fallback = f"/lab/projects/{int(note_row['project_id'])}/edit" if note_row["project_id"] else "/lab"
     back_url = _safe_back_url(back_url, fallback)
     try:
-        update_note_consistent(db_path=s.db_path, data_dir=s.data_dir, note_id=row_id, title=title, body_markdown=body, expected_revision=expected_revision)
+        update_note_consistent(db_path=s.db_path, data_dir=s.data_dir, note_id=row_id, title=title, body_markdown=body, expected_revision=expected_revision, user_id=uid)
     except NoteConflictError:
+        with db_session(s.db_path) as conn:
+            note_row = get_row(conn, "notes", row_id, user_id=uid) or note_row
         return _note_conflict_response(request, note_row=note_row, submitted_title=title, submitted_body=body, expected_revision=expected_revision, back_url=back_url)
     with db_session(s.db_path) as conn:
-        row = conn.execute("SELECT project_id FROM notes WHERE id=?", (row_id,)).fetchone()
+        row = get_row(conn, "notes", row_id, user_id=uid)
+    if back_url == f"/lab/notes/{row_id}/edit":
+        return _redirect(back_url+"?saved=1")
+    if row and row["project_id"]:
+        return _redirect(f"/lab/projects/{int(row['project_id'])}/edit?saved=1")
+    return _redirect("/lab?saved=1")
     if back_url == f"/lab/notes/{row_id}/edit":
         return _redirect(back_url+"?saved=1")
     if row and row["project_id"]:
@@ -1018,12 +1197,13 @@ def note_save(request: Request, row_id:int, title:str=Form(""), body_markdown:st
 @router.post("/lab/notes/{row_id}/archive")
 def note_archive(request: Request, row_id:int):
     s=request.app.state.settings
+    uid=_uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
-        row = conn.execute("SELECT project_id,status FROM notes WHERE id=?", (row_id,)).fetchone()
+        row = get_row(conn, "notes", row_id, user_id=uid)
         if not row:
             return _redirect("/lab?error=not_found")
         new_status = 'active' if row['status'] == 'archived' else 'archived'
-        conn.execute("UPDATE notes SET status=?, updated_at=datetime('now') WHERE id=?", (new_status, row_id))
+        update_row(conn, "notes", row_id, {"status": new_status}, user_id=uid)
         pid=row["project_id"]
     if pid: return _redirect(f"/lab/projects/{int(pid)}/edit?saved=1")
     return _redirect("/lab?saved=1")
@@ -1033,17 +1213,19 @@ def note_archive(request: Request, row_id:int):
 @router.get("/journal", response_class=HTMLResponse)
 def journal(request: Request):
     s=request.app.state.settings
+    uid = _uid(request)
     with db_session(s.db_path) as conn:
-        entries=list_rows(conn, "journal_entries", order="entry_date DESC, id DESC", limit=200)
-        projects=list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=500)
+        entries=list_rows(conn, "journal_entries", order="entry_date DESC, id DESC", limit=200, user_id=uid)
+        projects=list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=500, user_id=uid)
     return templates.TemplateResponse(request, "journal.html", _ctx(request, page_title="Дневник", entries=entries, projects=projects))
 
 
 def _journal_conflict_response(request: Request, *, entry_row, submitted: dict, expected_revision):
     s=request.app.state.settings
+    uid=_uid(request)
     with db_session(s.db_path) as conn:
-        current = conn.execute("SELECT * FROM journal_entries WHERE id=?", (int(entry_row["id"]),)).fetchone()
-        projects=list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=500)
+        current = get_row(conn, "journal_entries", int(entry_row["id"]), user_id=uid)
+        projects=list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=500, user_id=uid)
     if not current:
         return _redirect("/journal?error=not_found")
     return templates.TemplateResponse(request, "journal_conflict.html", _ctx(
@@ -1059,6 +1241,7 @@ def _journal_conflict_response(request: Request, *, entry_row, submitted: dict, 
 @router.post("/journal/save")
 def journal_save(request: Request, id:str=Form(""), entry_date:str=Form(""), title:str=Form(""), body_markdown:str=Form(""), mood:str=Form(""), energy:str=Form(""), project_id:str=Form(""), expected_revision:str=Form("")):
     s=request.app.state.settings
+    uid=_uid(request)
     entry_date=_s(entry_date,20) or date.today().isoformat()
     try:
         if date.fromisoformat(entry_date).isoformat() != entry_date: raise ValueError()
@@ -1069,41 +1252,47 @@ def journal_save(request: Request, id:str=Form(""), entry_date:str=Form(""), tit
     if not body and not title:
         return _redirect("/journal?error=empty")
     mood=_s(mood,80); energy=_s(energy,80); pid=_opt_int(project_id)
+    if pid is not None:
+        with db_session(s.db_path) as conn:
+            if not get_row(conn, "projects", pid, user_id=uid):
+                return _redirect("/journal?error=project_not_found")
     if _s(id):
         entry_id = int(id)
         with _storage_mutation(request), _db_write(request) as conn:
-            row = conn.execute("SELECT * FROM journal_entries WHERE id=?", (entry_id,)).fetchone()
+            row = get_row(conn, "journal_entries", entry_id, user_id=uid)
         if not row:
             return _redirect("/journal?error=not_found")
         try:
-            update_journal_entry(db_path=s.db_path, data_dir=s.data_dir, entry_id=entry_id, entry_date=entry_date, title=title, body_markdown=body, mood=mood, energy=energy, project_id=pid, expected_revision=expected_revision)
+            update_journal_entry(db_path=s.db_path, data_dir=s.data_dir, entry_id=entry_id, entry_date=entry_date, title=title, body_markdown=body, mood=mood, energy=energy, project_id=pid, expected_revision=expected_revision, user_id=uid)
         except JournalConflictError:
             return _journal_conflict_response(request, entry_row=row, submitted={
                 "id": entry_id, "entry_date": entry_date, "title": title, "body_markdown": body,
                 "mood": mood, "energy": energy, "project_id": pid,
             }, expected_revision=expected_revision)
     else:
-        create_journal_entry(db_path=s.db_path, data_dir=s.data_dir, journal_dir=s.journal_dir, entry_date=entry_date, title=title, body_markdown=body, mood=mood, energy=energy, project_id=pid)
+        create_journal_entry(db_path=s.db_path, data_dir=s.data_dir, journal_dir=s.journal_dir, entry_date=entry_date, title=title, body_markdown=body, mood=mood, energy=energy, project_id=pid, user_id=uid)
     return _redirect("/journal?saved=1")
 
 
 @router.get("/journal/{row_id}/edit", response_class=HTMLResponse)
 def journal_edit(request: Request, row_id:int):
     s=request.app.state.settings
+    uid=_uid(request)
     with db_session(s.db_path) as conn:
-        entry=get_row(conn,"journal_entries",row_id)
-        projects=list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=500)
+        entry=get_row(conn,"journal_entries",row_id, user_id=uid)
+        projects=list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=500, user_id=uid)
     if not entry: return _redirect("/journal?error=not_found")
-    return templates.TemplateResponse(request, "journal_edit.html", _ctx(request, page_title="Запись дневника", entry=entry, projects=projects))
+    return templates.TemplateResponse(request, "journal_edit.html", _ctx(request, page_title="Редактирование записи", entry=entry, projects=projects))
 
 
 # ---------- ACHIEVEMENTS ----------
 @router.get("/achievements", response_class=HTMLResponse)
 def achievements(request: Request):
     s=request.app.state.settings
+    uid=_uid(request)
     with db_session(s.db_path) as conn:
-        items=list_rows(conn, "achievements", order="achieved_at DESC, id DESC", limit=500)
-        projects=list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=500)
+        items=list_rows(conn, "achievements", order="achieved_at DESC, id DESC", limit=500, user_id=uid)
+        projects=list_rows(conn, "projects", where="status!='archived'", order="title ASC", limit=500, user_id=uid)
         lessons=list_rows(conn, "lessons", order="id DESC", limit=500)
     return templates.TemplateResponse(request, "achievements.html", _ctx(request, page_title="Достижения", items=items, projects=projects, lessons=lessons))
 
@@ -1115,15 +1304,25 @@ def achievement_save(request: Request, id:str=Form(""), title:str=Form(""), fact
     if not title or not fact: return _redirect("/achievements?error=required")
     status = status if status in ("draft","confirmed") else "confirmed"
     data={"title":title, "fact":fact, "status":status, "achieved_at":_s(achieved_at,20) or None, "project_id":_opt_int(project_id), "lesson_id":_opt_int(lesson_id)}
+    uid=_uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
-        if _s(id): update_row(conn, "achievements", int(id), data)
-        else: insert_row(conn, "achievements", data)
+        pid=_opt_int(project_id)
+        if pid is not None and not get_row(conn, "projects", pid, user_id=uid):
+            return _redirect("/achievements?error=project_not_found")
+        data["project_id"] = pid
+        if _s(id):
+            if not get_row(conn, "achievements", int(id), user_id=uid):
+                return _redirect("/achievements?error=not_found")
+            update_row(conn, "achievements", int(id), data, user_id=uid)
+        else:
+            insert_row(conn, "achievements", data, user_id=uid)
     return _redirect("/achievements?saved=1")
 
 
 # ---------- BACKUP / INTEGRITY ----------
 @router.post("/system/backup")
 def system_backup(request: Request):
+    require_owner(request)
     s=request.app.state.settings
     s.ensure_data_dirs()
     with storage_lock(s.data_dir):
@@ -1133,6 +1332,7 @@ def system_backup(request: Request):
 
 @router.get("/system/integrity", response_class=HTMLResponse)
 def system_integrity(request: Request):
+    require_owner(request)
     s = request.app.state.settings
     from app.storage.integrity import run_integrity_check
     from app.storage.locks import storage_lock
@@ -1144,16 +1344,43 @@ def system_integrity(request: Request):
     return templates.TemplateResponse(request, "integrity.html", _ctx(request, page_title="Проверка целостности", report=report))
 
 # ---------- STAGE 4B: LOCAL SEARCH ----------
+def _search_owner_clause(user_id: int | None):
+    if user_id is None:
+        return "user_id IS NULL", []
+    return "user_id = ?", [int(user_id)]
+
+
+def _search_item_visible(conn, kind: str, row_id: int, user_id: int | None) -> bool:
+    from app.services.search_service import _owner_clause, _visible_tag_ids
+    from app.domain import entities
+    owner_sql, owner_params = _owner_clause(kind, user_id)
+    if not owner_sql:
+        if kind == 'tag':
+            return row_id in _visible_tag_ids(conn, user_id)
+        row = entities.get_entity(conn, kind, row_id)
+        return row is not None
+    row = conn.execute(f"SELECT id FROM {entities.ENTITY_TABLES[kind]} WHERE id=? AND {owner_sql}", (row_id, *owner_params)).fetchone()
+    return row is not None
+
+
 def _search_source(request: Request, kind: str, row_id: int):
     from app.services.search_service import FIELDS, valid_id, search_connection
+    from app.domain import entities
     from app.domain.entities import get_entity, entity_title
     if not kind and row_id==0: return None
     if kind not in FIELDS or not valid_id(row_id):raise HTTPException(400,'Недопустимый исходный материал')
     s=request.app.state.settings
+    from app.services.search_service import _owner_clause, _visible_tag_ids
+    owner_sql, owner_params = _owner_clause(kind, _uid(request))
     with search_connection(s.db_path,s.data_dir) as conn:
-        row=get_entity(conn,kind,row_id)
+        if owner_sql:
+            row=conn.execute(f"SELECT * FROM {entities.ENTITY_TABLES[kind]} WHERE id=? AND {owner_sql}", (row_id, *owner_params)).fetchone()
+        elif kind == 'tag' and row_id not in _visible_tag_ids(conn, _uid(request)):
+            row = None
+        else:
+            row=get_entity(conn,kind,row_id)
     if row is None:raise HTTPException(404,'Исходный материал не найден')
-    return {'kind':kind,'id':row_id,'title':entity_title(kind,row)}
+    return {'kind':kind,'id':row_id,'title':entity_title(kind,dict(row))}
 
 
 @router.get('/search', response_class=HTMLResponse)
@@ -1166,17 +1393,19 @@ def search_page(request: Request, source_kind: str='', source_id: int=0):
 
 @router.post('/search', response_class=HTMLResponse)
 def search_results(request: Request, q: str=Form(''), kind: str=Form('all'),
-                   tag: str=Form(''), include_archived: str=Form(''), page: int=Form(1),
-                   source_kind: str=Form(''),source_id: int=Form(0)):
-    # Read-only POST: private search terms are not put in URLs/access logs.
-    # This router already enforces Host, Origin and CSRF.
-    from app.services.search_service import LABELS, search, search_connection
-    s=request.app.state.settings
+                   tag: str=Form(''), include_archived: str=Form('1'), source_kind: str=Form(''), source_id: int=Form(0), page: str=Form('1')):
+    from app.services.search_service import search, search_connection, LABELS
+    s = request.app.state.settings
+    uid=_uid(request)
     source=_search_source(request,source_kind,source_id)
-    error=''; result=None; status=200
+    try:
+        page_num=int(page or request.query_params.get('page','1'))
+    except ValueError:
+        page_num=1
+    result=None; error=None; status=200
     try:
         with search_connection(s.db_path,s.data_dir) as conn:
-            result=search(conn,q,kind,tag,include_archived=='1',page)
+            result = search(conn,q,kind,tag,include_archived=='1',page_num,user_id=uid)
     except ValueError as exc:
         error=str(exc); status=400
     return templates.TemplateResponse(request,'search.html',_ctx(request,page_title='Поиск',
@@ -1186,27 +1415,38 @@ def search_results(request: Request, q: str=Form(''), kind: str=Form('all'),
 
 @router.get('/search/item/{kind}/{row_id}', response_class=HTMLResponse)
 def search_item(request: Request, kind: str, row_id: int):
-    from app.services.search_service import detail, search_connection, related_items, LABELS
+    from app.services.search_service import detail, search_connection, related_items, LABELS, _owner_clause
+    from app.domain import entities
     s=request.app.state.settings
+    uid=_uid(request)
     with search_connection(s.db_path,s.data_dir) as conn:
-        item=detail(conn,kind,row_id)
+        item=detail(conn,kind,row_id,user_id=uid)
         if item:
-            item["related"]=related_items(conn,kind,row_id)
+            item["related"]=related_items(conn,kind,row_id,user_id=uid)
             if kind=='artifact':
-                item['artifact']=get_row(conn,'artifacts',row_id)
-    if item is None: raise HTTPException(404,'Материал не найден')
+                owner_sql, owner_params = _owner_clause('artifact', uid)
+                if owner_sql:
+                    row = conn.execute(f"SELECT * FROM artifacts WHERE id=? AND {owner_sql}", (row_id, *owner_params)).fetchone()
+                    item['artifact']=dict(row) if row else None
+                else:
+                    item['artifact']=get_row(conn,'artifacts',row_id)
+    if item is None: raise HTTPException(404,'Объект не найден')
     return templates.TemplateResponse(request,'search_item.html',_ctx(request,page_title=item['title'],item=item,labels=LABELS))
 
 
 @router.post('/search/item/{kind}/{row_id}/tag')
 def search_tag(request: Request, kind: str, row_id: int, name: str=Form(''), action: str=Form('add')):
     from app.services.search_service import add_tag, detach_tag, FIELDS, valid_id
-    if kind not in FIELDS or not valid_id(row_id): raise HTTPException(404,'Материал не найден')
-    if len(name)>100 or action not in {'add','remove'}:raise HTTPException(400,'Недопустимый тег или действие')
+    if kind not in FIELDS or not valid_id(row_id): raise HTTPException(400,'Некорректный запрос')
+    uid=_uid(request)
     try:
         with _storage_mutation(request), _db_write(request) as conn:
-            (add_tag if action=='add' else detach_tag)(conn,kind,row_id,name)
-    except ValueError as exc:raise HTTPException(400,str(exc)) from exc
+            if not _search_item_visible(conn, kind, row_id, uid):
+                raise HTTPException(400, 'Объект не найден или не поддерживает теги')
+            (detach_tag if action=='remove' else add_tag)(conn,kind,row_id,name,user_id=uid)
+    except HTTPException:
+        raise
+    except ValueError as exc: raise HTTPException(400,str(exc)) from exc
     return _redirect(f'/search/item/{kind}/{row_id}?saved=1')
 
 
@@ -1214,18 +1454,23 @@ def search_tag(request: Request, kind: str, row_id: int, name: str=Form(''), act
 def search_link(request: Request, kind: str, row_id: int, target_kind: str=Form(''), target_id: int=Form(...), note: str=Form('')):
     from app.services.search_service import FIELDS, valid_id
     from app.services.links_service import add_link, validate_endpoint
-    if kind not in FIELDS or target_kind not in FIELDS or not valid_id(row_id) or not valid_id(target_id) or (kind==target_kind and row_id==target_id):
-        raise HTTPException(400,'Недопустимая связь')
+    if kind not in FIELDS or target_kind not in FIELDS or kind==target_kind and row_id==target_id or not valid_id(row_id) or not valid_id(target_id):
+        raise HTTPException(400,'Некорректная связь')
+    s=request.app.state.settings
+    uid=_uid(request)
     try:
         with _storage_mutation(request), _db_write(request) as conn:
-            if not validate_endpoint(conn,kind,row_id) or not validate_endpoint(conn,target_kind,target_id):
-                raise ValueError("Материал не найден")
-            # Both directions represent the same manually created relationship.
-            existing=conn.execute('''SELECT id FROM entity_links WHERE relation='related' AND
-                ((source_type=? AND source_id=? AND target_type=? AND target_id=?) OR
-                 (target_type=? AND target_id=? AND source_type=? AND source_id=?))''',
-                (kind,row_id,target_kind,target_id,kind,row_id,target_kind,target_id)).fetchone()
-            if not existing:add_link(conn,kind,row_id,target_kind,target_id,'related',note)
+            if not _search_item_visible(conn,kind,row_id,uid) or not _search_item_visible(conn,target_kind,target_id,uid):
+                raise ValueError('Объект не найден')
+            if not validate_endpoint(conn,kind,row_id,user_id=uid) or not validate_endpoint(conn,target_kind,target_id,user_id=uid):
+                raise ValueError('Объект не найден')
+            owner_sql, owner_params = _search_owner_clause(uid)
+            owner_part = (' AND ' + owner_sql) if owner_sql else ''
+            q = ("SELECT id FROM entity_links WHERE relation='related' AND "
+                 "((source_type=? AND source_id=? AND target_type=? AND target_id=?) OR "
+                 "(target_type=? AND target_id=? AND source_type=? AND source_id=?))" + owner_part)
+            existing=conn.execute(q,(kind,row_id,target_kind,target_id,kind,row_id,target_kind,target_id,*owner_params)).fetchone()
+            if not existing:add_link(conn,kind,row_id,target_kind,target_id,'related',note, user_id=uid)
     except ValueError as exc:raise HTTPException(400,str(exc)) from exc
     return _redirect(f'/search/item/{kind}/{row_id}?saved=1')
 
@@ -1234,23 +1479,31 @@ def search_link(request: Request, kind: str, row_id: int, target_kind: str=Form(
 def search_link_remove(request: Request, kind: str, row_id: int, link_id: int):
     from app.services.search_service import FIELDS, valid_id
     from app.services.links_service import remove_link
-    if kind not in FIELDS or not valid_id(row_id) or not valid_id(link_id):raise HTTPException(400,'Недопустимая связь')
+    if kind not in FIELDS or not valid_id(row_id) or not valid_id(link_id):raise HTTPException(400,'Некорректный запрос')
+    uid=_uid(request)
     with _storage_mutation(request), _db_write(request) as conn:
-        row=conn.execute('''SELECT id FROM entity_links WHERE id=? AND relation='related' AND
-            ((source_type=? AND source_id=?) OR (target_type=? AND target_id=?))''',(link_id,kind,row_id,kind,row_id)).fetchone()
+        if not _search_item_visible(conn,kind,row_id,uid):
+            raise HTTPException(404,'Объект не найден')
+        owner_sql, owner_params = _search_owner_clause(uid)
+        owner_part = (' AND ' + owner_sql) if owner_sql else ''
+        q = """SELECT id FROM entity_links WHERE id=? AND relation='related' AND
+            ((source_type=? AND source_id=?) OR (target_type=? AND target_id=?))""" + owner_part
+        row=conn.execute(q,(link_id,kind,row_id,kind,row_id,*owner_params)).fetchone()
         if row is None:raise HTTPException(404,'Связь не найдена')
-        remove_link(conn,link_id)
+        remove_link(conn,link_id, user_id=uid)
     return _redirect(f'/search/item/{kind}/{row_id}?saved=1')
-
 
 # ---------- STAGE 4B: LOCAL ATTACHMENTS ----------
 @router.get('/artifacts', response_class=HTMLResponse)
 def artifacts(request: Request, page: int=1):
-    from app.services.search_service import search_connection
-    if not 1<=page<=100000: raise HTTPException(400,'Недопустимая страница')
+    from app.services.search_service import search_connection, _owner_clause
+    if not 1<=page<=100000: raise HTTPException(400,'Некорректная страница')
     s=request.app.state.settings
+    uid=_uid(request)
     with search_connection(s.db_path,s.data_dir) as conn:
-        items=[dict(r) for r in conn.execute('SELECT * FROM artifacts ORDER BY id DESC LIMIT 51 OFFSET ?',((page-1)*50,))]
+        owner_sql, owner_params = _owner_clause('artifact', uid)
+        where = f'WHERE {owner_sql}' if owner_sql else ''
+        items=[dict(r) for r in conn.execute(f'SELECT * FROM artifacts {where} ORDER BY id DESC LIMIT 51 OFFSET ?', (*owner_params, (page-1)*50))]
     return templates.TemplateResponse(request,'artifacts.html',_ctx(request,page_title='Вложения',items=items[:50],page=page,more=len(items)>50))
 
 
@@ -1265,9 +1518,10 @@ def artifact_card(request: Request,row_id: int):
 def artifact_upload(request: Request,file: UploadFile=File(...),description: str=Form(''),target_kind: str=Form(''),target_id: int=Form(0)):
     from app.services.artifact_service import create_attachment
     s=request.app.state.settings
+    uid=_uid(request)
     try:
         with _storage_mutation(request),_db_write(request) as conn:
-            row_id=create_attachment(conn,s.data_dir,file.file,file.filename or '',description,target_kind,target_id)
+            row_id=create_attachment(conn,s.data_dir,file.file,file.filename or '',description,target_kind,target_id,user_id=uid)
     except ValueError as exc:raise HTTPException(400,str(exc)) from exc
     except OSError as exc:raise HTTPException(503,'Не удалось сохранить файл. Проверьте целостность хранилища.') from exc
     if target_kind:return _redirect(f'/search/item/{target_kind}/{target_id}?saved=1')
@@ -1278,14 +1532,20 @@ def artifact_upload(request: Request,file: UploadFile=File(...),description: str
 def artifact_download(request: Request,row_id: int):
     from urllib.parse import quote
     from app.services.artifact_service import verified_bytes
-    from app.services.search_service import valid_id,search_connection
+    from app.services.search_service import valid_id,search_connection, _owner_clause
     s=request.app.state.settings
+    uid=_uid(request)
     if not valid_id(row_id):raise HTTPException(404,'Вложение не найдено')
     with _storage_mutation(request),search_connection(s.db_path,s.data_dir) as conn:
-        row=get_row(conn,'artifacts',row_id)
+        owner_sql, owner_params = _owner_clause('artifact', uid)
+        if owner_sql:
+            row=conn.execute(f'SELECT * FROM artifacts WHERE id=? AND {owner_sql}', (row_id, *owner_params)).fetchone()
+            row=dict(row) if row else None
+        else:
+            row=get_row(conn,'artifacts',row_id)
         if not row:raise HTTPException(404,'Вложение не найдено')
         try:data=verified_bytes(s.data_dir,row)
-        except (ValueError,OSError) as exc:raise HTTPException(409,'Файл не прошёл проверку целостности или имеет старый формат') from exc
+        except (ValueError,OSError) as exc:raise HTTPException(409,'Файл не прошёл проверку целостности или недоступен') from exc
     # Serve exactly the verified bytes, never active content inline.
     return Response(data,media_type='application/octet-stream',headers={'Content-Disposition':"attachment; filename*=UTF-8''"+quote(row['original_name'],safe=''),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
 
@@ -1294,10 +1554,11 @@ def artifact_download(request: Request,row_id: int):
 def artifact_status(request: Request,row_id: int,action: str=Form(...)):
     from app.services.artifact_service import set_archived
     from app.services.search_service import valid_id
-    if action not in {'archive','restore'} or not valid_id(row_id):raise HTTPException(400,'Недопустимое действие')
+    if action not in {'archive','restore'} or not valid_id(row_id):raise HTTPException(400,'Некорректное действие')
+    uid=_uid(request)
     try:
         with _storage_mutation(request),_db_write(request) as conn:
-            set_archived(conn,request.app.state.settings.data_dir,row_id,action=='archive')
+            set_archived(conn,request.app.state.settings.data_dir,row_id,action=='archive', user_id=uid)
     except (ValueError,OSError) as exc:raise HTTPException(409,str(exc)) from exc
     return _redirect(f'/search/item/artifact/{row_id}?saved=1')
 
@@ -1306,19 +1567,25 @@ def artifact_status(request: Request,row_id: int,action: str=Form(...)):
 def attachment_detach(request: Request,kind: str,row_id: int,link_id: int):
     from app.services.search_service import FIELDS,valid_id
     from app.storage.recovery import assert_not_recovery_blocked
-    if kind not in FIELDS or not valid_id(row_id) or not valid_id(link_id):raise HTTPException(400,'Недопустимая связь')
+    if kind not in FIELDS or not valid_id(row_id) or not valid_id(link_id):raise HTTPException(400,'Некорректный запрос')
+    uid=_uid(request)
     with _storage_mutation(request),_db_write(request) as conn:
         assert_not_recovery_blocked(request.app.state.settings.data_dir)
-        row=conn.execute("""SELECT id FROM entity_links WHERE id=? AND relation IN ('attachment','evidence') AND target_type='artifact'
-            AND ((source_type=? AND source_id=?) OR (target_type=? AND target_id=?))""",(link_id,kind,row_id,kind,row_id)).fetchone()
+        if not _search_item_visible(conn,kind,row_id,uid):
+            raise HTTPException(404,'Объект не найден')
+        owner_sql, owner_params = _search_owner_clause(uid)
+        owner_part = (' AND ' + owner_sql) if owner_sql else ''
+        q = """SELECT id FROM entity_links WHERE id=? AND relation IN ('attachment','evidence') AND target_type='artifact'
+            AND ((source_type=? AND source_id=?) OR (target_type=? AND target_id=?))""" + owner_part
+        row=conn.execute(q,(link_id,kind,row_id,kind,row_id,*owner_params)).fetchone()
         if not row:raise HTTPException(404,'Связь не найдена')
-        conn.execute('DELETE FROM entity_links WHERE id=?',(link_id,))
+        conn.execute('DELETE FROM entity_links WHERE id=?' + owner_part,(link_id,*owner_params))
     return _redirect(f'/search/item/{kind}/{row_id}?saved=1')
 
 
-# ---------- STAGE 4B: PORTABLE DATA ----------
 @router.get('/system/transfer', response_class=HTMLResponse)
 def transfer_page(request: Request):
+    require_owner(request)
     return templates.TemplateResponse(request, 'transfer.html', _ctx(request, page_title='Перенос данных'))
 
 
@@ -1326,9 +1593,11 @@ def transfer_page(request: Request):
 def transfer_export(request: Request):
     from app.services.transfer_service import export_portable
     import sqlite3, zipfile
+    require_owner(request)
     s = request.app.state.settings
+    # Transfer is owner-only and blocked for multi-user DB by default to avoid cross-user data leakage.
     try:
-        path = export_portable(s.data_dir)
+        path = export_portable(s.data_dir, allow_multiuser=False)
     except (ValueError, OSError, RuntimeError, sqlite3.Error, zipfile.BadZipFile) as exc:
         raise HTTPException(400, detail='Экспорт остановлен: ' + str(exc)) from exc
     return FileResponse(path, filename=path.name, media_type='application/zip', headers={'Cache-Control':'no-store'})
@@ -1338,17 +1607,19 @@ def transfer_export(request: Request):
 def transfer_note(request: Request, file: UploadFile=File(...), title: str=Form('')):
     from app.services.artifact_service import clean_filename
     s = request.app.state.settings
+    uid=_uid(request)
     try:
         name, ext = clean_filename(file.filename or '')
         if ext != '.md': raise ValueError('Выберите Markdown (.md)')
         raw = file.file.read(200001)
-        if not raw or len(raw)>200000: raise ValueError('Размер Markdown — от 1 до 200 000 байт')
+        if not raw or len(raw)>200000: raise ValueError('Размер Markdown: от 1 до 200 000 байт')
         body = raw.decode('utf-8-sig')
         if not body.strip() or len(body)>50000 or any(ord(c)<32 and c not in '\r\n\t' for c in body):
-            raise ValueError('Markdown должен быть непустым текстом UTF-8 до 50 000 символов')
+            raise ValueError('Markdown должен быть обычным текстом UTF-8 до 50 000 символов')
         label = title.strip() or Path(name).stem
         if not label or len(label)>200 or any(ord(c)<32 for c in label): raise ValueError('Некорректное название')
-        result = create_note_consistent(db_path=s.db_path,data_dir=s.data_dir,notes_dir=s.notes_dir,title=label,body_markdown=body,source='import')
+        result = create_note_consistent(db_path=s.db_path,data_dir=s.data_dir,notes_dir=s.notes_dir,title=label,body_markdown=body,source='import', user_id=uid)
     except (ValueError, OSError) as exc:
         raise HTTPException(400,detail='Импорт заметки остановлен: '+str(exc)) from exc
     return _redirect(f'/lab/notes/{result.id}/edit?saved=1')
+

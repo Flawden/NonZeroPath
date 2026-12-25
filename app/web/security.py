@@ -68,16 +68,44 @@ def validate_request_security(request: Request) -> None:
 
     origin = request.headers.get("origin")
     referer = request.headers.get("referer")
-    source = origin or referer
+    # Some browsers (Firefox with no-referrer policy / privacy extensions) send
+    # "Origin: null" on same-origin form POSTs. Fall back to a validated Referer
+    # in that case; CSRF token is still enforced separately.
+    explicit_origin = origin and origin.lower() != "null"
+    source = origin if explicit_origin else referer
     if not source:
         raise HTTPException(status_code=403, detail="Отсутствует Origin/Referer")
     try:
         parts = urlsplit(source)
     except ValueError:
         raise HTTPException(status_code=403, detail="Недопустимый Origin/Referer")
-    if (parts.scheme != request.url.scheme or parts.netloc.lower() != host.lower()
+    settings = request.app.state.settings
+    # Behind a TLS-terminating NGINX with --no-proxy-headers, the ASGI scheme is http
+    # while the browser Origin is https. Trust only the explicitly configured scheme.
+    expected_scheme = settings.public_scheme or ("https" if settings.cookie_secure else request.url.scheme)
+
+    def _norm_netloc(value: str, scheme: str) -> str:
+        v = (value or "").strip().lower()
+        if not v:
+            return v
+        # normalize bracketed IPv6
+        if v.startswith('['):
+            # [::1]:8000 or [::1]
+            if v.endswith(']'):
+                return v
+            return v
+        host_part, sep, port = v.rpartition(':')
+        if sep and host_part and port.isdigit():
+            default = '443' if scheme == 'https' else '80'
+            if port == default:
+                return host_part
+        return v
+
+    source_netloc = _norm_netloc(parts.netloc, parts.scheme or expected_scheme)
+    host_netloc = _norm_netloc(host, expected_scheme)
+    if (parts.scheme != expected_scheme or source_netloc != host_netloc
         or parts.username is not None or parts.password is not None
-        or (origin and (parts.path or parts.query or parts.fragment))):
+        or (explicit_origin and (parts.path or parts.query or parts.fragment))):
         raise HTTPException(status_code=403, detail="Недопустимый Origin/Referer")
 
     cookie = request.cookies.get(CSRF_COOKIE, "")

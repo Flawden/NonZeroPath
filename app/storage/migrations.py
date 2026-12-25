@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import sqlite3
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 11
 
 MIGRATIONS: list[tuple[int, str]] = [
     (
@@ -411,6 +411,128 @@ MIGRATIONS: list[tuple[int, str]] = [
         CREATE INDEX IF NOT EXISTS idx_entity_links_user ON entity_links(user_id);
         CREATE INDEX IF NOT EXISTS idx_entity_tags_user ON entity_tags(user_id);
         CREATE INDEX IF NOT EXISTS idx_profile_skill_levels_user ON profile_skill_levels(user_id);
+        """
+    ),
+    (
+        10,
+        r"""
+        -- Make profile/preferences per-user (remove singleton CHECK id=1) while preserving row id=1.
+        CREATE TABLE profiles_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER UNIQUE,
+            display_name TEXT NOT NULL,
+            goals TEXT,
+            interests TEXT,
+            constraints_text TEXT,
+            preferred_rhythm TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO profiles_new(id, user_id, display_name, goals, interests, constraints_text, preferred_rhythm, created_at, updated_at)
+        SELECT id, user_id, display_name, goals, interests, constraints_text, preferred_rhythm, created_at, updated_at FROM profiles;
+        DROP TABLE profiles;
+        ALTER TABLE profiles_new RENAME TO profiles;
+        CREATE INDEX IF NOT EXISTS idx_profiles_user ON profiles(user_id);
+
+        CREATE TABLE learning_preferences_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER UNIQUE,
+            prefers_small_steps INTEGER NOT NULL DEFAULT 1,
+            prefers_practice_first INTEGER NOT NULL DEFAULT 1,
+            prefers_theory_first INTEGER NOT NULL DEFAULT 0,
+            prefers_visual INTEGER NOT NULL DEFAULT 0,
+            prefers_checklists INTEGER NOT NULL DEFAULT 1,
+            notes TEXT,
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO learning_preferences_new(id, user_id, prefers_small_steps, prefers_practice_first, prefers_theory_first, prefers_visual, prefers_checklists, notes, updated_at)
+        SELECT id, user_id, prefers_small_steps, prefers_practice_first, prefers_theory_first, prefers_visual, prefers_checklists, notes, updated_at FROM learning_preferences;
+        DROP TABLE learning_preferences;
+        ALTER TABLE learning_preferences_new RENAME TO learning_preferences;
+        CREATE INDEX IF NOT EXISTS idx_learning_preferences_user ON learning_preferences(user_id);
+
+        -- Make lesson progress per-user. Legacy rows keep user_id NULL (local/owner-bound later by bootstrap).
+        CREATE TABLE lesson_progress_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            lesson_id INTEGER NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+            user_id INTEGER,
+            status TEXT NOT NULL DEFAULT 'not_started',
+            is_known INTEGER NOT NULL DEFAULT 0,
+            is_unclear INTEGER NOT NULL DEFAULT 0,
+            is_skipped INTEGER NOT NULL DEFAULT 0,
+            is_paused INTEGER NOT NULL DEFAULT 0,
+            last_viewed_at TEXT,
+            completed_at TEXT,
+            user_notes TEXT,
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO lesson_progress_new(lesson_id, user_id, status, is_known, is_unclear, is_skipped, is_paused, last_viewed_at, completed_at, user_notes, updated_at)
+        SELECT lesson_id, user_id, status, is_known, is_unclear, is_skipped, is_paused, last_viewed_at, completed_at, user_notes, updated_at FROM lesson_progress;
+        DROP TABLE lesson_progress;
+        ALTER TABLE lesson_progress_new RENAME TO lesson_progress;
+        CREATE INDEX IF NOT EXISTS idx_lesson_progress_status ON lesson_progress(status);
+        CREATE INDEX IF NOT EXISTS idx_lesson_progress_user ON lesson_progress(user_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_lesson_progress_user_lesson ON lesson_progress(user_id, lesson_id) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_lesson_progress_anon_lesson ON lesson_progress(lesson_id) WHERE user_id IS NULL;
+
+        -- Make profile skill levels per-user.
+        CREATE TABLE profile_skill_levels_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+            skill_id INTEGER NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+            user_id INTEGER,
+            level INTEGER NOT NULL DEFAULT 0,
+            evidence_note TEXT,
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO profile_skill_levels_new(profile_id, skill_id, user_id, level, evidence_note, updated_at)
+        SELECT profile_id, skill_id, user_id, level, evidence_note, updated_at FROM profile_skill_levels;
+        DROP TABLE profile_skill_levels;
+        ALTER TABLE profile_skill_levels_new RENAME TO profile_skill_levels;
+        CREATE INDEX IF NOT EXISTS idx_profile_skill_levels_user ON profile_skill_levels(user_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_profile_skill_levels_user_skill ON profile_skill_levels(user_id, profile_id, skill_id) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_profile_skill_levels_anon_skill ON profile_skill_levels(profile_id, skill_id) WHERE user_id IS NULL;
+        """
+    ),
+    (
+        11,
+        r"""
+        -- Per-user links and tags: two users may link/tag the same shared lesson independently.
+        CREATE TABLE entity_links_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source_type TEXT NOT NULL,
+            source_id INTEGER NOT NULL,
+            target_type TEXT NOT NULL,
+            target_id INTEGER NOT NULL,
+            relation TEXT NOT NULL DEFAULT 'related',
+            note TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            user_id INTEGER
+        );
+        INSERT INTO entity_links_new(id, source_type, source_id, target_type, target_id, relation, note, created_at, user_id)
+        SELECT id, source_type, source_id, target_type, target_id, relation, note, created_at, user_id FROM entity_links;
+        DROP TABLE entity_links;
+        ALTER TABLE entity_links_new RENAME TO entity_links;
+        CREATE INDEX IF NOT EXISTS idx_entity_links_source ON entity_links(source_type, source_id);
+        CREATE INDEX IF NOT EXISTS idx_entity_links_target ON entity_links(target_type, target_id);
+        CREATE INDEX IF NOT EXISTS idx_entity_links_user ON entity_links(user_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_entity_links_user ON entity_links(user_id, source_type, source_id, target_type, target_id, relation) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_entity_links_anon ON entity_links(source_type, source_id, target_type, target_id, relation) WHERE user_id IS NULL;
+
+        CREATE TABLE entity_tags_new (
+            entity_type TEXT NOT NULL,
+            entity_id INTEGER NOT NULL,
+            tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+            user_id INTEGER
+        );
+        INSERT INTO entity_tags_new(entity_type, entity_id, tag_id, user_id)
+        SELECT entity_type, entity_id, tag_id, user_id FROM entity_tags;
+        DROP TABLE entity_tags;
+        ALTER TABLE entity_tags_new RENAME TO entity_tags;
+        CREATE INDEX IF NOT EXISTS idx_entity_tags_tag ON entity_tags(tag_id);
+        CREATE INDEX IF NOT EXISTS idx_entity_tags_user ON entity_tags(user_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_entity_tags_user ON entity_tags(user_id, entity_type, entity_id, tag_id) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_entity_tags_anon ON entity_tags(entity_type, entity_id, tag_id) WHERE user_id IS NULL;
         """
     ),
 ]

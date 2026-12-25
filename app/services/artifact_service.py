@@ -68,12 +68,26 @@ def verified_bytes(root: Path, row) -> bytes:
     return data
 
 
-def create_attachment(conn, root: Path, stream: BinaryIO, filename: str, description: str='', target_kind: str='', target_id: int=0) -> int:
+def _owned_entity(conn, entity_type: str, entity_id: int, *, user_id: int | None | object = ...):
+    if user_id is ...:
+        return entities.get_entity(conn, entity_type, entity_id)
+    row = entities.get_entity(conn, entity_type, entity_id)
+    if not row:
+        return None
+    if entity_type in entities.PERSONAL_TABLES:
+        owner = row.get('user_id')
+        if user_id is None:
+            return row if owner is None else None
+        return row if owner == int(user_id) else None
+    return row
+
+
+def create_attachment(conn, root: Path, stream: BinaryIO, filename: str, description: str='', target_kind: str='', target_id: int=0, *, user_id: int | None | object = ...) -> int:
     assert_not_recovery_blocked(root)
     name, ext=clean_filename(filename)
     if len(description)>1000 or '\x00' in description:raise ValueError('Описание — до 1000 символов')
     if target_kind or target_id:
-        if target_kind not in TARGETS or not 1<=target_id<=2**63-1 or not entities.get_entity(conn,target_kind,target_id):
+        if target_kind not in TARGETS or not 1<=target_id<=2**63-1 or not _owned_entity(conn,target_kind,target_id,user_id=user_id):
             raise ValueError('Материал для вложения не найден')
     data=stream.read(MAX_BYTES+1)
     validate_content(data,ext)
@@ -91,19 +105,31 @@ def create_attachment(conn, root: Path, stream: BinaryIO, filename: str, descrip
     finally:
         tmp.unlink(missing_ok=True)
     # Never remove the published bytes on DB failure: a commit outcome may be ambiguous.
-    row_id=int(conn.execute('''INSERT INTO artifacts(relative_path,kind,size_bytes,sha256,original_name,mime_type,description,status)
-        VALUES (?,?,?,?,?,?,?,'active')''',(rel,MANAGED_KIND,len(data),hashlib.sha256(data).hexdigest(),name,TYPES[ext],description.strip())).lastrowid)
+    owner = None if user_id is ... else user_id
+    row_id=int(conn.execute('''INSERT INTO artifacts(relative_path,kind,size_bytes,sha256,original_name,mime_type,description,status,user_id)
+        VALUES (?,?,?,?,?,?,?,'active',?)''',(rel,MANAGED_KIND,len(data),hashlib.sha256(data).hexdigest(),name,TYPES[ext],description.strip(),owner)).lastrowid)
     if target_kind:
-        add_link(conn,target_kind,target_id,'artifact',row_id,'evidence' if target_kind=='achievement' else 'attachment')
+        add_link(conn,target_kind,target_id,'artifact',row_id,'evidence' if target_kind=='achievement' else 'attachment','',user_id=user_id)
     return row_id
 
 
-def set_archived(conn, root: Path, row_id: int, archived: bool) -> None:
+def set_archived(conn, root: Path, row_id: int, archived: bool, *, user_id: int | None | object = ...) -> None:
     assert_not_recovery_blocked(root)
-    row=entities.get_entity(conn,'artifact',row_id)
+    if user_id is ...:
+        row = conn.execute('SELECT * FROM artifacts WHERE id=?', (row_id,)).fetchone()
+    elif user_id is None:
+        row = conn.execute('SELECT * FROM artifacts WHERE id=? AND user_id IS NULL', (row_id,)).fetchone()
+    else:
+        row = conn.execute('SELECT * FROM artifacts WHERE id=? AND user_id=?', (row_id, int(user_id))).fetchone()
+    row = dict(row) if row else None
     if not row or row['kind']!=MANAGED_KIND:raise ValueError('Вложение не найдено или имеет старый формат')
     if not archived:verified_bytes(root,row)
-    conn.execute("UPDATE artifacts SET status=?,updated_at=datetime('now') WHERE id=?",('archived' if archived else 'active',row_id))
+    if user_id is ...:
+        conn.execute("UPDATE artifacts SET status=?,updated_at=datetime('now') WHERE id=?",('archived' if archived else 'active',row_id))
+    elif user_id is None:
+        conn.execute("UPDATE artifacts SET status=?,updated_at=datetime('now') WHERE id=? AND user_id IS NULL",('archived' if archived else 'active',row_id))
+    else:
+        conn.execute("UPDATE artifacts SET status=?,updated_at=datetime('now') WHERE id=? AND user_id=?",('archived' if archived else 'active',row_id,int(user_id)))
 
 
 class UploadSizeLimit:

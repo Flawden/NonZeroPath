@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     require_auth: bool = Field(default=False, alias="NZP_REQUIRE_AUTH")
     trusted_hosts: str = Field(default="", alias="NZP_TRUSTED_HOSTS")  # comma-separated host[:port]
     cookie_secure: bool = Field(default=False, alias="NZP_COOKIE_SECURE")
+    public_scheme: str = Field(default="", alias="NZP_PUBLIC_SCHEME")  # 'https' behind TLS proxy; '' derives from cookie_secure
+
+    def validate_server_mode(self) -> None:
+        if self.public_scheme not in {"", "http", "https"}:
+            raise ValueError("NZP_PUBLIC_SCHEME must be '', 'http' or 'https'")
 
     @property
     def db_path(self) -> Path:
@@ -79,6 +84,7 @@ class Settings(BaseSettings):
             p.mkdir(parents=True, exist_ok=True)
 
     def validate_local_only(self) -> None:
+        self.validate_server_mode()
         # Local-only by default. Non-local bind is allowed only when auth is explicitly required
         # (server-mode preparation). Do NOT expose publicly before full per-user isolation is complete.
         if self.host not in {"127.0.0.1", "localhost", "::1"} and not self.require_auth:

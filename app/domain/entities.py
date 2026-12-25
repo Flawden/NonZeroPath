@@ -78,6 +78,19 @@ STATUS_FIELDS: dict[str, str] = {
     "difficulty": "status",
 }
 
+# Entity types whose rows are user-owned personal data.
+PERSONAL_ENTITY_TYPES: set[str] = {
+    "project",
+    "note",
+    "journal",
+    "achievement",
+    "artifact",
+    "self_check",
+    "difficulty",
+}
+# Backward-compatible alias used by ownership-scoping helpers.
+PERSONAL_TABLES = PERSONAL_ENTITY_TYPES
+
 
 def known_type(entity_type: str) -> bool:
     return entity_type in ENTITY_TABLES
