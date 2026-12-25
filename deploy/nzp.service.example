@@ -1,0 +1,40 @@
+# NonZeroPath systemd unit template (Linux server behind NGINX + HTTPS).
+# Installed by deploy/setup-server.sh as /etc/systemd/system/nzp.service.
+# IMPORTANT: exactly ONE worker process — storage uses an instance lock,
+# and the login brute-force guard is in-process.
+# /srv/nzp/current is a symlink to /srv/nzp/releases/<sha>, switched by CI/CD.
+
+[Unit]
+Description=NonZeroPath (uvicorn behind NGINX)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=flawden
+Group=flawden
+WorkingDirectory=/srv/nzp/current
+EnvironmentFile=/etc/nzp/nzp.env
+ExecStart=/srv/nzp/venv/bin/uvicorn app.main:app \
+    --host 127.0.0.1 --port 8000 --no-proxy-headers --workers 1 --log-level warning
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+# Filesystem hardening: app may write only to its data dir.
+# ReadWritePaths includes /var/lib/nzp (parent) because the instance lock file
+# is created next to the data dir (/var/lib/nzp/.data.nzp-instance.lock).
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/nzp
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

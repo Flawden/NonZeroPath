@@ -36,3 +36,12 @@ Run in a **separate process** and set NZP_DATA_DIR explicitly to an isolated cop
 - Check /system/integrity (after safe restart) and latest logs.
 - Preserve backup/restore evidence.
 - If recovery is blocked, follow recovery/backup docs; do not force-delete markers blindly.
+
+## Server deployment (NGINX + HTTPS + GitHub Actions → SSH `lab`)
+See `docs/server-deploy.md` and templates in `deploy/`. Auto-deploy runs on push to
+`main` only after green CI, publishes `git archive` of the tested SHA to
+`/srv/nzp/releases/<sha>`, switches `/srv/nzp/current`, and rolls back on failed health
+check. `NZP_DATA_DIR`, `/etc/nzp/nzp.env` and `app_settings` are never touched.
+Public multi-user mode stays blocked (`multiuser_data_isolation_ready=0`, owner
+registration toggle off) until the full two-user isolation proof and server hardening
+checks are accepted.

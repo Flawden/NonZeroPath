@@ -1,0 +1,67 @@
+# NonZeroPath — NGINX reverse proxy template (HTTPS only).
+# Replace nzp.example.com and certificate paths before use.
+# Do NOT expose the app directly on a public interface: uvicorn binds 127.0.0.1 only.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name nzp.example.com;
+    # Certbot HTTP-01 challenge only; everything else redirects to HTTPS.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name nzp.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/nzp.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/nzp.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:NZP_SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+    ssl_stapling on;
+    ssl_stapling_verify on;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    # Slightly above app's MAX_REQUEST_BYTES (10 MiB attachment + multipart overhead).
+    client_max_body_size 11m;
+    client_body_timeout 60s;
+    server_tokens off;
+
+    # Local diagnostics only; never expose integrity details publicly.
+    location = /health {
+        allow 127.0.0.1;
+        allow ::1;
+        deny all;
+        proxy_pass http://127.0.0.1:8000;
+    }
+    location = /integrity {
+        allow 127.0.0.1;
+        allow ::1;
+        deny all;
+        proxy_pass http://127.0.0.1:8000;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # Do NOT pass X-Forwarded-Proto/For/Host: uvicorn runs --no-proxy-headers
+        # and the app derives the public scheme from NZP_PUBLIC_SCHEME.
+        proxy_read_timeout 120s;
+        proxy_buffering off;
+    }
+}

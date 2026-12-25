@@ -273,3 +273,23 @@
 5. **Reverse proxy: NGINX**. Домен пока нет, возможен бесплатный домен; HTTPS обязателен (Let's Encrypt/аналог).
 
 Открытый технический момент (частично закрыт): для MVP выбран операторский CLI (`python -m app.manage ...`) для bootstrap owner / reset-password / revoke-sessions; SQL как ручной аварийный путь не рекомендуется. Публичную web-форму сброса/первичного bootstrap не делать.
+
+## 14. Подготовка к заезду на сервер (фактическое состояние)
+
+- Полная изоляция личных данных реализована (схема v10/v11, per-user `user_id`,
+  per-user теги/связи/поиск/вложения/проверки обновлений контента, owner-only
+  `/system/*`, блок переноса для многопользовательской БД).
+- Доказательство: `tests/test_stage5d_two_user_isolation.py` + весь набор тестов
+  в изолированном `NZP_DATA_DIR`.
+- Серверные ворота: `NZP_REQUIRE_AUTH`, `NZP_COOKIE_SECURE`, `NZP_PUBLIC_SCHEME`,
+  `NZP_TRUSTED_HOSTS`; запуск через `uvicorn --no-proxy-headers --workers 1`
+  только на `127.0.0.1` за NGINX + HTTPS.
+- Шаблоны и пошаговый runbook: `deploy/nginx-nzp.conf.example`,
+  `deploy/nzp.service.example`, `deploy/nzp.env.example`, `deploy/setup-server.sh`,
+  `deploy/deploy_server.sh`, `docs/server-deploy.md`.
+- CI/CD: `.github/workflows/deploy.yml` — авто-деплой на push в `main` после
+  зелёного `ci`, по SSH под `lab` (`sudo systemctl`), релизы в
+  `/srv/nzp/releases/<sha>` + симлинк `/srv/nzp/current`, авто-откат при сбое
+  `/health`. Секреты и переменные — в GitHub Settings, не в репозитории.
+- **Не включать** `multiuser_data_isolation_ready=1` и owner-toggle регистрации
+  до финальной приёмки на сервере: в текущем состоянии регистрация заблокирована.

@@ -1,0 +1,135 @@
+name: deploy
+
+# Automatic deploy to the private server on push to main, ONLY after CI succeeds.
+# Also allows a manual redeploy of main (still requires a successful CI run for that SHA).
+# Deploy never touches NZP_DATA_DIR, /etc/nzp/nzp.env, NGINX/TLS config,
+# and never flips multiuser_data_isolation_ready or the owner registration toggle.
+
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type DEPLOY to redeploy current main (requires green CI for this SHA)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nzp-server-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.confirm == 'DEPLOY')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Resolve target commit and verify CI success
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            SHA="${{ github.event.workflow_run.head_sha }}"
+          else
+            SHA="${{ github.sha }}"
+            # Manual dispatch must not bypass CI for the requested commit.
+            if ! gh api --paginate "repos/${{ github.repository }}/actions/runs?head_sha=${SHA}&status=success" \
+              --jq '.workflow_runs[] | select(.name == "ci" and .event == "push" and .conclusion == "success") | .id' \
+              | grep -q .; then
+              echo "ERROR: no successful push CI run for ${SHA}. Wait for CI or trigger via workflow_run." >&2
+              exit 1
+            fi
+          fi
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "Deploying tested commit ${SHA}"
+
+      - name: Checkout exact tested commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+          fetch-depth: 1
+
+      - name: Guard tracked tree against secrets and local data
+        run: |
+          git ls-tree -r --name-only HEAD > "$RUNNER_TEMP/nzp-tracked.txt"
+          if grep -E '(^|/)\.env($|\.)|(^|/)(data|backups|logs|exports)/|\.(db|sqlite|sqlite3)$' "$RUNNER_TEMP/nzp-tracked.txt"; then
+            echo "ERROR: forbidden secret/data path found in git tree" >&2
+            exit 1
+          fi
+          git archive --format=tar.gz -o "$RUNNER_TEMP/nzp-release.tgz" HEAD
+          ls -lh "$RUNNER_TEMP/nzp-release.tgz"
+
+      - name: Configure SSH (known host + key from secrets)
+        env:
+          SSH_HOST: ${{ vars.NZP_SSH_HOST }}
+          SSH_USER: ${{ vars.NZP_SSH_USER || 'flawden' }}
+          SSH_PORT: ${{ vars.NZP_SSH_PORT || '22' }}
+          SSH_KEY: ${{ secrets.NZP_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.NZP_SSH_KNOWN_HOSTS }}
+        run: |
+          test -n "$SSH_HOST" || { echo "ERROR: set repository variable NZP_SSH_HOST" >&2; exit 1; }
+          test -n "$SSH_KEY" || { echo "ERROR: set repository secret NZP_SSH_KEY" >&2; exit 1; }
+          test -n "$KNOWN_HOSTS" || { echo "ERROR: set repository secret NZP_SSH_KNOWN_HOSTS" >&2; exit 1; }
+          install -d -m 700 "$RUNNER_TEMP/nzp-ssh"
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/nzp-ssh/id_ed25519"
+          chmod 600 "$RUNNER_TEMP/nzp-ssh/id_ed25519"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/nzp-ssh/known_hosts"
+          {
+            printf 'Host nzp-server\n'
+            printf '  HostName %s\n' "$SSH_HOST"
+            printf '  User %s\n' "$SSH_USER"
+            printf '  Port %s\n' "$SSH_PORT"
+            printf '  IdentityFile %s\n' "$RUNNER_TEMP/nzp-ssh/id_ed25519"
+            printf '  UserKnownHostsFile %s\n' "$RUNNER_TEMP/nzp-ssh/known_hosts"
+            printf '  StrictHostKeyChecking yes\n'
+            printf '  BatchMode yes\n'
+            printf '  ConnectTimeout 15\n'
+          } > "$RUNNER_TEMP/nzp-ssh/config"
+          ssh -F "$RUNNER_TEMP/nzp-ssh/config" nzp-server 'echo SSH_OK'
+
+      - name: Upload release archive and deploy script
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+          DEPLOY_ROOT: ${{ vars.NZP_DEPLOY_ROOT || '/srv/nzp' }}
+        run: |
+          ssh -F "$RUNNER_TEMP/nzp-ssh/config" nzp-server "mkdir -p '$DEPLOY_ROOT/releases'"
+          scp -F "$RUNNER_TEMP/nzp-ssh/config" "$RUNNER_TEMP/nzp-release.tgz" \
+            "nzp-server:$DEPLOY_ROOT/releases/.pending-$SHA.tgz"
+          scp -F "$RUNNER_TEMP/nzp-ssh/config" deploy/deploy_server.sh \
+            "nzp-server:$DEPLOY_ROOT/deploy_server.sh"
+
+      - name: Deploy release on server (with automatic rollback)
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+          DEPLOY_ROOT: ${{ vars.NZP_DEPLOY_ROOT || '/srv/nzp' }}
+          SERVICE: ${{ vars.NZP_SERVICE_NAME || 'nzp' }}
+          HEALTH_URL: ${{ vars.NZP_HEALTH_URL || 'http://127.0.0.1:8000/health' }}
+        run: |
+          ssh -F "$RUNNER_TEMP/nzp-ssh/config" nzp-server \
+            "bash '$DEPLOY_ROOT/deploy_server.sh' \
+              --sha '$SHA' \
+              --archive '$DEPLOY_ROOT/releases/.pending-$SHA.tgz' \
+              --root '$DEPLOY_ROOT' \
+              --service '$SERVICE' \
+              --health-url '$HEALTH_URL'"
+
+      - name: Optional public HTTPS smoke check
+        env:
+          PUBLIC_URL: ${{ vars.NZP_PUBLIC_URL }}
+        run: |
+          if [ -n "$PUBLIC_URL" ]; then
+            curl -fsS --max-time 10 "${PUBLIC_URL%/}/auth/login" > /dev/null
+            echo "PUBLIC_HTTPS_OK"
+          fi
