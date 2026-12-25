@@ -148,6 +148,39 @@ def test_tls_proxy_origin_and_secure_cookie(tmp_path: Path, monkeypatch):
         assert ok.status_code == 303
         assert "Secure" in ok.headers.get("set-cookie", "")
         assert c.get("/").status_code == 200
+        assert page.headers.get("referrer-policy") == "same-origin"
+
+    # Firefox with no-referrer policy / privacy extensions may send Origin: null
+    # on same-origin form POSTs; accept only with a matching Referer + CSRF token.
+    with TestClient(app, base_url="https://nzp.example.com") as c3:
+        token = c3.cookies.get("nzp_csrf", "") or c3.get("/auth/login").cookies.get("nzp_csrf", "")
+        c3.cookies.set("nzp_csrf", token)
+        null_ok = c3.post(
+            "/auth/login",
+            data={"email": "owner@example.com", "password": "wrong"},
+            headers={
+                "X-NZP-CSRF": token,
+                "Origin": "null",
+                "Referer": "https://nzp.example.com/auth/login",
+            },
+        )
+        assert null_ok.status_code == 400
+        null_no_referer = c3.post(
+            "/auth/login",
+            data={"email": "owner@example.com", "password": "wrong"},
+            headers={"X-NZP-CSRF": token, "Origin": "null"},
+        )
+        assert null_no_referer.status_code == 403
+        null_forged_referer = c3.post(
+            "/auth/login",
+            data={"email": "owner@example.com", "password": "wrong"},
+            headers={
+                "X-NZP-CSRF": token,
+                "Origin": "null",
+                "Referer": "https://evil.example/auth/login",
+            },
+        )
+        assert null_forged_referer.status_code == 403
 
     # Default-port normalization: browser may omit :443 in Origin/Host.
     with TestClient(app, base_url="https://nzp.example.com") as c2:

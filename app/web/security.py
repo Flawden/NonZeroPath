@@ -68,7 +68,11 @@ def validate_request_security(request: Request) -> None:
 
     origin = request.headers.get("origin")
     referer = request.headers.get("referer")
-    source = origin or referer
+    # Some browsers (Firefox with no-referrer policy / privacy extensions) send
+    # "Origin: null" on same-origin form POSTs. Fall back to a validated Referer
+    # in that case; CSRF token is still enforced separately.
+    explicit_origin = origin and origin.lower() != "null"
+    source = origin if explicit_origin else referer
     if not source:
         raise HTTPException(status_code=403, detail="Отсутствует Origin/Referer")
     try:
@@ -101,7 +105,7 @@ def validate_request_security(request: Request) -> None:
     host_netloc = _norm_netloc(host, expected_scheme)
     if (parts.scheme != expected_scheme or source_netloc != host_netloc
         or parts.username is not None or parts.password is not None
-        or (origin and (parts.path or parts.query or parts.fragment))):
+        or (explicit_origin and (parts.path or parts.query or parts.fragment))):
         raise HTTPException(status_code=403, detail="Недопустимый Origin/Referer")
 
     cookie = request.cookies.get(CSRF_COOKIE, "")
