@@ -72,7 +72,7 @@ bash deploy/setup-server.sh
 Затем вручную:
 1. Отредактировать `/etc/nzp/nzp.env`: заменить `nzp.example.com` на реальный домен
    в `NZP_TRUSTED_HOSTS`, убедиться, что `NZP_REQUIRE_AUTH=1`,
-   `NZP_COOKIE_SECURE=1`, `NZP_PUBLIC_SCHEME=https`. Файл: `chmod 0600`, `root:lab`.
+   `NZP_COOKIE_SECURE=1`, `NZP_PUBLIC_SCHEME=https`. Файл: `chmod 0600`, `root:flawden`.
    **Пароли и секреты в этот файл не писать.**
 2. Скопировать `deploy/nginx-nzp.conf.example` в `/etc/nginx/sites-available/nzp`,
    заменить домен и пути сертификатов, включить сайт, получить сертификат
@@ -84,13 +84,20 @@ bash deploy/setup-server.sh
 ## 4. Bootstrap владельца (только CLI, вручную)
 
 Веб-регистрация первого пользователя намеренно запрещена. **После первого успешного
-деплоя** выполнить на сервере от имени `lab`:
+деплоя** выполнить на сервере от имени пользователя деплоя (`flawden`, SSH-алиас `lab`).
+
+**Важно:** CLI не читает `EnvironmentFile` systemd. Перед любой командой
+`app.manage` нужно загрузить `/etc/nzp/nzp.env`, иначе `NZP_DATA_DIR` примет
+значение по умолчанию (`~/NonZeroPath-Data`) и команда затронет не ту БД:
 
 ```bash
+set -a; . /etc/nzp/nzp.env; set +a
 cd /srv/nzp/current
-sudo -u lab /srv/nzp/venv/bin/python -m app.manage bootstrap-owner \
-  --email owner@example.com
+/srv/nzp/venv/bin/python -m app.manage bootstrap-owner --email owner@example.com
 ```
+
+Проверить, что SQLite открывается по рабочему пути:
+`echo "$NZP_DATA_DIR"` должно вывести `/var/lib/nzp/data`.
 
 Пароль запрашивается дважды через `getpass` (не попадает в историю команд/логи).
 Альтернатива для автоматизации: `--password-env NZP_BOOTSTRAP_PASSWORD` с
@@ -102,8 +109,10 @@ sudo -u lab /srv/nzp/venv/bin/python -m app.manage bootstrap-owner \
   (включая ключи `content.review.*`);
 - не создаёт сессию — после bootstrap нужно один раз войти через `/auth/login`.
 
-Другие операторские команды (без ручного SQL):
+Другие операторские команды (без ручного SQL, тоже с загруженным env):
 ```bash
+set -a; . /etc/nzp/nzp.env; set +a
+cd /srv/nzp/current
 /srv/nzp/venv/bin/python -m app.manage reset-password --email user@example.com  # отзывает ВСЕ сессии
 /srv/nzp/venv/bin/python -m app.manage revoke-sessions --email user@example.com
 ```
@@ -187,7 +196,8 @@ sudo systemctl start nzp
 
 **Миграция существующего однопользовательского хранилища:** перед первым запуском
 новой версии на сервере сделайте полную проверенную копию `NZP_DATA_DIR`, затем
-запустите `python -m app.manage bootstrap-owner` (он же выполнит миграции).
+запустите `python -m app.manage bootstrap-owner` с загруженным `/etc/nzp/nzp.env`
+(см. §4; он же выполнит миграции).
 
 ## 7. Проверка изоляции перед открытием регистрации
 
