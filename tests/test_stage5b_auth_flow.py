@@ -148,3 +148,14 @@ def test_tls_proxy_origin_and_secure_cookie(tmp_path: Path, monkeypatch):
         assert ok.status_code == 303
         assert "Secure" in ok.headers.get("set-cookie", "")
         assert c.get("/").status_code == 200
+
+    # Default-port normalization: browser may omit :443 in Origin/Host.
+    with TestClient(app, base_url="https://nzp.example.com") as c2:
+        page = c2.get("/auth/login")
+        token = c2.cookies.get("nzp_csrf", "")
+        r = c2.post(
+            "/auth/login",
+            data={"email": "owner@example.com", "password": "wrong"},
+            headers={"X-NZP-CSRF": token, "Origin": "https://nzp.example.com"},
+        )
+        assert r.status_code == 400
