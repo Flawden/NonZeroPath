@@ -198,14 +198,29 @@ def _sync_lesson(conn, item: LessonDef, module_id: int) -> int:
     )
     # Create empty progress for new lessons. Existing progress is never modified.
     conn.execute(
-        "INSERT OR IGNORE INTO lesson_progress(lesson_id, status) VALUES (?, 'not_started')",
+        "INSERT OR IGNORE INTO lesson_progress(lesson_id, user_id, status) VALUES (?, NULL, 'not_started')",
         (lesson_id,),
     )
     if previous and previous["content_hash"] and previous["content_hash"] != item.content_hash:
         # Conservative review hint: even metadata-only edits may warrant review.
-        progress = conn.execute("SELECT * FROM lesson_progress WHERE lesson_id=?", (lesson_id,)).fetchone()
-        if progress and (progress["status"] != "not_started" or progress["last_viewed_at"] or progress["user_notes"] or progress["completed_at"] or any(progress[k] for k in ("is_known", "is_unclear", "is_skipped", "is_paused")) or any(conn.execute(f"SELECT 1 FROM {table} WHERE lesson_id=? LIMIT 1", (lesson_id,)).fetchone() for table in ("notes", "self_checks", "achievements"))):
-            _put_setting(conn, f"content.review.{lesson_id}", item.content_hash)
+        # Review flags are per-user personal state: changing shared content must never
+        # mark or clear another user's review queue.
+        active_users = {None}
+        for row in conn.execute(
+            """
+            SELECT DISTINCT user_id FROM lesson_progress
+            WHERE lesson_id=? AND (status != 'not_started' OR last_viewed_at IS NOT NULL
+                OR user_notes IS NOT NULL OR completed_at IS NOT NULL
+                OR is_known=1 OR is_unclear=1 OR is_skipped=1 OR is_paused=1)
+            """,
+            (lesson_id,),
+        ):
+            active_users.add(row["user_id"])
+        for table in ("notes", "self_checks", "achievements"):
+            for row in conn.execute(f"SELECT DISTINCT user_id FROM {table} WHERE lesson_id=?", (lesson_id,)):
+                active_users.add(row["user_id"])
+        for uid in active_users:
+            _put_setting(conn, review_key(lesson_id, uid), item.content_hash)
     return lesson_id
 
 
@@ -230,9 +245,29 @@ def _put_setting(conn, key, value):
     conn.execute("INSERT INTO app_settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=datetime('now')", (key, value))
 
 
-def review_hash(conn, lesson_id):
-    row = conn.execute("SELECT value FROM app_settings WHERE key=?", (f"content.review.{lesson_id}",)).fetchone()
+def review_key(lesson_id: int, user_id: int | None | object = ...) -> str:
+    """Per-user content review key. Legacy key is kept for local anonymous mode."""
+    if user_id is ... or user_id is None:
+        return f"content.review.{int(lesson_id)}"
+    return f"content.review.u{int(user_id)}.{int(lesson_id)}"
+
+
+def review_hash(conn, lesson_id, *, user_id: int | None | object = ...):
+    row = conn.execute("SELECT value FROM app_settings WHERE key=?", (review_key(lesson_id, user_id),)).fetchone()
     return row[0] if row else None
+
+
+def review_lesson_ids(conn, user_id: int | None | object = ...) -> set[int]:
+    if user_id is ... or user_id is None:
+        pattern, prefix = "content.review.%", "content.review."
+    else:
+        prefix = f"content.review.u{int(user_id)}."
+        pattern = prefix + "%"
+    return {
+        int(key[len(prefix):])
+        for (key,) in conn.execute("SELECT key FROM app_settings WHERE key LIKE ?", (pattern,))
+        if key[len(prefix):].isdigit()
+    }
 
 
 def _content_index(curriculum):

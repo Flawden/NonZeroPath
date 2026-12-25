@@ -101,12 +101,15 @@ def _columns(conn):
     return {t: [c[1] for c in cols] for t, cols in _schema(conn).items()}
 
 
-def _read_records(conn):
+def _read_records(conn, *, include_local_auth: bool = False):
     cols = _columns(conn)
     records = {}
     count = 0
     for t in TABLES:
         rows = []
+        if (not include_local_auth) and t in LOCAL_ONLY_TABLES:
+            records[t] = []
+            continue
         for row in conn.execute(f'SELECT * FROM {t}'):
             count += 1
             if count > MAX_ROWS: raise ValueError('Too many records')
@@ -146,8 +149,9 @@ def _validate_records(conn, data):
                     raise ValueError('Unsupported column type')
     if sorted(r['version'] for r in tables['schema_migrations']) != list(range(1, SCHEMA_VERSION+1)):
         raise ValueError('Incomplete migration history')
-    if len(tables['profiles']) != 1 or len(tables['learning_preferences']) != 1:
-        raise ValueError('Missing singleton profile/preferences')
+    # Single-user legacy DB has singleton rows; multi-user DB may contain per-user rows.
+    if len(tables['profiles']) < 1 or len(tables['learning_preferences']) < 1:
+        raise ValueError('Missing profile/preferences')
     # No imported SQL. All identifiers below come only from the built-in schema.
     return tables
 
@@ -334,7 +338,7 @@ def _check_source(data):
         raise ValueError('Unfinished recovery; portable export blocked')
 
 
-def export_portable(data_dir):
+def export_portable(data_dir, *, allow_multiuser: bool = False):
     root = _checked_root(Path(data_dir))
     with storage_lock(root):
         _check_source(root)
@@ -352,8 +356,11 @@ def export_portable(data_dir):
                 conn.execute('BEGIN')
                 if [r[0] for r in conn.execute('PRAGMA integrity_check')] != ['ok'] or conn.execute('PRAGMA foreign_key_check').fetchall():
                     raise ValueError('Source database integrity check failed')
+                users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+                if users > 1 and not allow_multiuser:
+                    raise ValueError('Portable export for multi-user storage is blocked (cross-user data risk). Use owner-managed per-user migration flow.')
                 _validate_links_and_files(conn,root)
-                records = _json_bytes(_read_records(conn))
+                records = _json_bytes(_read_records(conn, include_local_auth=False))
                 files=[]; total=0
                 with zipfile.ZipFile(temp,'x',compression=zipfile.ZIP_STORED) as z:
                     def add(name,raw):

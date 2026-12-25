@@ -28,7 +28,7 @@ def _slugify(text: str, max_len: int = 40) -> str:
     return (s[:max_len] or "entry").strip("-")
 
 
-def create_journal_entry(*, db_path: Path, data_dir: Path, journal_dir: Path, entry_date: str, title: str, body_markdown: str, mood: str = "", energy: str = "", project_id: int | None = None, lesson_id: int | None = None) -> JournalResult:
+def create_journal_entry(*, db_path: Path, data_dir: Path, journal_dir: Path, entry_date: str, title: str, body_markdown: str, mood: str = "", energy: str = "", project_id: int | None = None, lesson_id: int | None = None, user_id: int | None = None) -> JournalResult:
     if date.fromisoformat(entry_date).isoformat() != entry_date:
         raise ValueError("Invalid journal date")
     data_dir = _checked_root(data_dir); journal_dir = safe_resolve_under(data_dir, journal_dir); journal_dir.mkdir(parents=True, exist_ok=True)
@@ -55,9 +55,9 @@ def create_journal_entry(*, db_path: Path, data_dir: Path, journal_dir: Path, en
         try:
             with db_session(db_path, immediate=True) as conn:
                 cur = conn.execute(
-                    """INSERT INTO journal_entries(entry_date,title,body_markdown,file_path,mood,energy,project_id,lesson_id,revision)
-                         VALUES (?,?,?,?,?,?,?,?,1)""",
-                    (entry_date, title, body_markdown, rel, mood, energy, project_id, lesson_id),
+                    """INSERT INTO journal_entries(user_id,entry_date,title,body_markdown,file_path,mood,energy,project_id,lesson_id,revision)
+                         VALUES (?,?,?,?,?,?,?,?,?,1)""",
+                    (user_id, entry_date, title, body_markdown, rel, mood, energy, project_id, lesson_id),
                 )
                 jid = int(cur.lastrowid)
             _maybe_crash("after_db_commit")
@@ -98,7 +98,7 @@ def _parse_expected_revision(value: object) -> int | None:
     return int(s)
 
 
-def update_journal_entry(*, db_path: Path, data_dir: Path, entry_id: int, entry_date: str, title: str, body_markdown: str, mood: str = "", energy: str = "", project_id: int | None = None, expected_revision: object = None) -> JournalResult:
+def update_journal_entry(*, db_path: Path, data_dir: Path, entry_id: int, entry_date: str, title: str, body_markdown: str, mood: str = "", energy: str = "", project_id: int | None = None, expected_revision: object = None, user_id: int | None = ...) -> JournalResult:
     if date.fromisoformat(entry_date).isoformat() != entry_date:
         raise ValueError("Invalid journal date")
     data_dir = _checked_root(data_dir)
@@ -108,7 +108,12 @@ def update_journal_entry(*, db_path: Path, data_dir: Path, entry_id: int, entry_
     with storage_lock(data_dir):
         assert_not_recovery_blocked(data_dir)
         with db_session(db_path) as conn:
-            row = conn.execute("SELECT * FROM journal_entries WHERE id=?", (entry_id,)).fetchone()
+            if user_id is ...:
+                row = conn.execute("SELECT * FROM journal_entries WHERE id=?", (entry_id,)).fetchone()
+            elif user_id is None:
+                row = conn.execute("SELECT * FROM journal_entries WHERE id=? AND user_id IS NULL", (entry_id,)).fetchone()
+            else:
+                row = conn.execute("SELECT * FROM journal_entries WHERE id=? AND user_id=?", (entry_id, int(user_id))).fetchone()
         if row is None:
             raise KeyError("Journal entry not found")
         actual_revision = int(row["revision"] or 0) if "revision" in row.keys() else 0
@@ -137,13 +142,26 @@ def update_journal_entry(*, db_path: Path, data_dir: Path, entry_id: int, entry_
         _maybe_crash("after_file_write")
         try:
             with db_session(db_path, immediate=True) as conn:
-                cur = conn.execute(
-                    """UPDATE journal_entries SET entry_date=?, title=?, body_markdown=?, mood=?, energy=?, project_id=?, updated_at=datetime('now'), revision=revision+1 WHERE id=? AND revision=?""",
-                    (entry_date, title, body_markdown, mood, energy, project_id, entry_id, expected),
-                )
+                if user_id is ...:
+                    cur = conn.execute(
+                        """UPDATE journal_entries SET entry_date=?, title=?, body_markdown=?, mood=?, energy=?, project_id=?, updated_at=datetime('now'), revision=revision+1 WHERE id=? AND revision=?""",
+                        (entry_date, title, body_markdown, mood, energy, project_id, entry_id, expected),
+                    )
+                    fresh = conn.execute("SELECT revision FROM journal_entries WHERE id=?", (entry_id,)).fetchone()
+                elif user_id is None:
+                    cur = conn.execute(
+                        """UPDATE journal_entries SET entry_date=?, title=?, body_markdown=?, mood=?, energy=?, project_id=?, updated_at=datetime('now'), revision=revision+1 WHERE id=? AND revision=? AND user_id IS NULL""",
+                        (entry_date, title, body_markdown, mood, energy, project_id, entry_id, expected),
+                    )
+                    fresh = conn.execute("SELECT revision FROM journal_entries WHERE id=? AND user_id IS NULL", (entry_id,)).fetchone()
+                else:
+                    cur = conn.execute(
+                        """UPDATE journal_entries SET entry_date=?, title=?, body_markdown=?, mood=?, energy=?, project_id=?, updated_at=datetime('now'), revision=revision+1 WHERE id=? AND revision=? AND user_id=?""",
+                        (entry_date, title, body_markdown, mood, energy, project_id, entry_id, expected, int(user_id)),
+                    )
+                    fresh = conn.execute("SELECT revision FROM journal_entries WHERE id=? AND user_id=?", (entry_id, int(user_id))).fetchone()
                 if cur.rowcount != 1:
-                    actual = conn.execute("SELECT revision FROM journal_entries WHERE id=?", (entry_id,)).fetchone()
-                    raise JournalConflictError(entry_id, expected, int(actual["revision"]) if actual else None)
+                    raise JournalConflictError(entry_id, expected, int(fresh["revision"]) if fresh else None)
             _maybe_crash("after_db_commit")
         except Exception:
             try:

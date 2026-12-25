@@ -41,6 +41,7 @@ def create_note_consistent(
     source: str = "manual",
     project_id: int | None = None,
     lesson_id: int | None = None,
+    user_id: int | None = None,
 ) -> CreateNoteResult:
     """Create a markdown note and its DB metadata with consistency safeguards.
 
@@ -76,10 +77,10 @@ def create_note_consistent(
             with db_session(db_path, immediate=True) as conn:
                 cur = conn.execute(
                     """
-                    INSERT INTO notes (title, body_markdown, file_path, source, project_id, lesson_id, revision)
-                    VALUES (?, ?, ?, ?, ?, ?, 1)
+                    INSERT INTO notes (user_id, title, body_markdown, file_path, source, project_id, lesson_id, revision)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 1)
                     """,
-                    (title, body_markdown, rel_path, source, project_id, lesson_id),
+                    (user_id, title, body_markdown, rel_path, source, project_id, lesson_id),
                 )
                 note_id = int(cur.lastrowid)
             _maybe_crash("after_db_commit")
@@ -136,6 +137,7 @@ def update_note_consistent(
     title: str,
     body_markdown: str,
     expected_revision: object = None,
+    user_id: int | None = ...,
 ) -> CreateNoteResult:
     """Safely update an existing markdown note.
 
@@ -150,7 +152,12 @@ def update_note_consistent(
     with storage_lock(data_dir):
         assert_not_recovery_blocked(data_dir)
         with db_session(db_path) as conn:
-            row = conn.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
+            if user_id is ...:
+                row = conn.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
+            elif user_id is None:
+                row = conn.execute("SELECT * FROM notes WHERE id = ? AND user_id IS NULL", (note_id,)).fetchone()
+            else:
+                row = conn.execute("SELECT * FROM notes WHERE id = ? AND user_id = ?", (note_id, int(user_id))).fetchone()
         if row is None:
             raise KeyError(f"Note {note_id} not found")
         actual_revision = int(row["revision"] or 0) if "revision" in row.keys() else 0
@@ -182,17 +189,38 @@ def update_note_consistent(
 
         try:
             with db_session(db_path, immediate=True) as conn:
-                cur = conn.execute(
-                    """
-                    UPDATE notes
-                    SET title = ?, body_markdown = ?, updated_at = datetime('now'), revision = revision + 1
-                    WHERE id = ? AND revision = ?
-                    """,
-                    (title, body_markdown, note_id, expected),
-                )
+                if user_id is ...:
+                    cur = conn.execute(
+                        """
+                        UPDATE notes
+                        SET title = ?, body_markdown = ?, updated_at = datetime('now'), revision = revision + 1
+                        WHERE id = ? AND revision = ?
+                        """,
+                        (title, body_markdown, note_id, expected),
+                    )
+                    fresh = conn.execute("SELECT revision FROM notes WHERE id=?", (note_id,)).fetchone()
+                elif user_id is None:
+                    cur = conn.execute(
+                        """
+                        UPDATE notes
+                        SET title = ?, body_markdown = ?, updated_at = datetime('now'), revision = revision + 1
+                        WHERE id = ? AND revision = ? AND user_id IS NULL
+                        """,
+                        (title, body_markdown, note_id, expected),
+                    )
+                    fresh = conn.execute("SELECT revision FROM notes WHERE id=? AND user_id IS NULL", (note_id,)).fetchone()
+                else:
+                    cur = conn.execute(
+                        """
+                        UPDATE notes
+                        SET title = ?, body_markdown = ?, updated_at = datetime('now'), revision = revision + 1
+                        WHERE id = ? AND revision = ? AND user_id = ?
+                        """,
+                        (title, body_markdown, note_id, expected, int(user_id)),
+                    )
+                    fresh = conn.execute("SELECT revision FROM notes WHERE id=? AND user_id=?", (note_id, int(user_id))).fetchone()
                 if cur.rowcount != 1:
-                    actual = conn.execute("SELECT revision FROM notes WHERE id=?", (note_id,)).fetchone()
-                    raise NoteConflictError(note_id, expected, int(actual["revision"]) if actual else None)
+                    raise NoteConflictError(note_id, expected, int(fresh["revision"]) if fresh else None)
             _maybe_crash("after_db_commit")
         except Exception:
             # normal exception path (not crash): restore previous content

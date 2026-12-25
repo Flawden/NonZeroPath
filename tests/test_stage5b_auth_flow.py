@@ -108,3 +108,43 @@ def test_admin_toggle_registration_and_logout(tmp_path: Path, monkeypatch):
         r2 = c.get("/admin", follow_redirects=False)
         assert r2.status_code == 303
         assert r2.headers["location"].startswith("/auth/login")
+
+
+def test_tls_proxy_origin_and_secure_cookie(tmp_path: Path, monkeypatch):
+    # Behind NGINX with TLS termination and uvicorn --no-proxy-headers:
+    # ASGI sees http, browser Origin is https, cookie must be Secure.
+    monkeypatch.setenv("NZP_COOKIE_SECURE", "1")
+    monkeypatch.setenv("NZP_TRUSTED_HOSTS", "nzp.example.com,nzp.example.com:443")
+    monkeypatch.setenv("NZP_REQUIRE_AUTH", "1")
+    app, _s = make_client(tmp_path, monkeypatch)
+    with TestClient(app):
+        pass  # lifespan runs migrations
+    from app.storage.db import db_session
+    from app.services.auth_service import bootstrap_owner
+    with db_session(_s().db_path, immediate=True) as conn:
+        bootstrap_owner(conn, email="owner@example.com", password="owner-password-123")
+    with TestClient(app, base_url="https://nzp.example.com") as c:
+        page = c.get("/auth/login")
+        assert page.status_code == 200
+        token = c.cookies.get("nzp_csrf", "")
+        assert token
+        h = {"X-NZP-CSRF": token, "Origin": "https://nzp.example.com"}
+        # Wrong password -> 400 auth error (not 403 origin/CSRF rejection).
+        bad = c.post("/auth/login", data={"email": "a@example.com", "password": "wrong"}, headers=h)
+        assert bad.status_code == 400
+        # Forged Origin is still rejected.
+        forged = c.post(
+            "/auth/login",
+            data={"email": "a@example.com", "password": "wrong"},
+            headers={"X-NZP-CSRF": token, "Origin": "https://evil.example"},
+        )
+        assert forged.status_code == 403
+        ok = c.post(
+            "/auth/login",
+            data={"email": "owner@example.com", "password": "owner-password-123", "next": "/"},
+            headers=h,
+            follow_redirects=False,
+        )
+        assert ok.status_code == 303
+        assert "Secure" in ok.headers.get("set-cookie", "")
+        assert c.get("/").status_code == 200

@@ -328,3 +328,15 @@ def bind_legacy_data_to_owner(conn: sqlite3.Connection, owner_user_id: int) -> N
     conn.execute("UPDATE learning_preferences SET user_id=? WHERE user_id IS NULL", (owner_id,))
     conn.execute("UPDATE profile_skill_levels SET user_id=? WHERE user_id IS NULL", (owner_id,))
 
+    # Content-review hints are per-user: move legacy anonymous hints to the owner.
+    legacy_reviews = [
+        (key, key[len("content.review."):])
+        for (key,) in conn.execute("SELECT key FROM app_settings WHERE key LIKE 'content.review.%'")
+        if key[len("content.review."):].isdigit()
+    ]
+    for old_key, lesson_id in legacy_reviews:
+        conn.execute(
+            "UPDATE app_settings SET key=? WHERE key=?",
+            (f"content.review.u{owner_id}.{lesson_id}", old_key),
+        )
+

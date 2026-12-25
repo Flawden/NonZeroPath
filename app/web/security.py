@@ -75,7 +75,11 @@ def validate_request_security(request: Request) -> None:
         parts = urlsplit(source)
     except ValueError:
         raise HTTPException(status_code=403, detail="Недопустимый Origin/Referer")
-    if (parts.scheme != request.url.scheme or parts.netloc.lower() != host.lower()
+    settings = request.app.state.settings
+    # Behind a TLS-terminating NGINX with --no-proxy-headers, the ASGI scheme is http
+    # while the browser Origin is https. Trust only the explicitly configured scheme.
+    expected_scheme = settings.public_scheme or ("https" if settings.cookie_secure else request.url.scheme)
+    if (parts.scheme != expected_scheme or parts.netloc.lower() != host.lower()
         or parts.username is not None or parts.password is not None
         or (origin and (parts.path or parts.query or parts.fragment))):
         raise HTTPException(status_code=403, detail="Недопустимый Origin/Referer")
